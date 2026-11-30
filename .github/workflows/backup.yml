@@ -31,18 +31,19 @@ jobs:
       DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
+      # A night without a backup must show red, never a quiet green skip.
       - name: Check secrets
-        id: ready
         run: |
-          if [ -z "$DATABASE_URL" ] || [ -z "$DATABASE_CA_CERT" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
-            echo "::notice::Backup secrets are not set yet; skipping."
-            echo "go=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "go=true" >> "$GITHUB_OUTPUT"
+          missing=""
+          [ -n "$DATABASE_URL" ] || missing="$missing BACKUP_DATABASE_URL"
+          [ -n "$DATABASE_CA_CERT" ] || missing="$missing DATABASE_CA_CERT"
+          [ -n "$BACKUP_PASSPHRASE" ] || missing="$missing BACKUP_PASSPHRASE"
+          if [ -n "$missing" ]; then
+            echo "::error::No backup was made. Missing secrets:$missing"
+            exit 1
           fi
 
       - name: Dump (Postgres 17 tools, TLS verified against Supabase's CA)
-        if: steps.ready.outputs.go == 'true'
         run: |
           mkdir -p out
           printf '%s\n' "$DATABASE_CA_CERT" | sed 's/\\n/\n/g' > out/ca.crt
@@ -54,7 +55,6 @@ jobs:
           ls -lh out/astitva.dump
 
       - name: Encrypt
-        if: steps.ready.outputs.go == 'true'
         run: |
           NAME="astitva-$(date -u +%Y-%m-%d).dump.gpg"
           printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
@@ -63,7 +63,6 @@ jobs:
           echo "NAME=$NAME" >> "$GITHUB_ENV"
 
       - name: Keep for 30 days
-        if: steps.ready.outputs.go == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.NAME }}
