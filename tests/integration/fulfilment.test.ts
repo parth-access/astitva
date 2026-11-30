@@ -92,6 +92,18 @@ describe.skipIf(!hasDb)("after the order: packing, shipping, returns and refunds
     expect(await refundableMinor(db, orderId)).toBe(0);
   });
 
+  it("cancelling an order already part-refunded flags what is still owed", async () => {
+    const { orderId } = await paidOnlineOrder(fakeRazorpay());
+    await refundOrder(db, null, orderId, admin, { amountMinor: 100_000, reason: "Goodwill", method: "manual_upi", reference: "UPI 1" });
+    expect((await orderRow(orderId)).paymentStatus).toBe("partially_refunded");
+
+    await cancelOrder(db, orderId, admin, "Couldn't source the fabric");
+    const o = await orderRow(orderId);
+    expect(o).toMatchObject({ orderStatus: "cancelled", needsResolution: true });
+    expect(o.resolutionNote).toContain("₹2,499");
+    expect(await refundableMinor(db, orderId)).toBe(249_900);
+  });
+
   it("an online parcel the courier brings back: stock returns, refund through Razorpay clears the flag", async () => {
     const fake = fakeRazorpay();
     const { v, orderId, payment } = await paidOnlineOrder(fake, 1);

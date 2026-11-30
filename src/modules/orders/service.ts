@@ -194,14 +194,22 @@ export async function cancelOrder(db: Db, orderId: string, actorId: string, reas
       if (err instanceof InvalidTransitionError) throw new OrderRuleError(cancelRefusal(order.status));
       throw err;
     }
-    // Paid online: the money must go back. Refunds from the admin arrive in M5; until then it's flagged.
-    const refundDue = order.paid === "paid";
+    // Paid (in full or partly refunded already): whatever hasn't gone back is still owed.
+    let owed = 0;
+    if (order.paid === "paid" || order.paid === "partially_refunded") {
+      const [{ out }] = (await tx
+        .select({ out: sql<number>`coalesce(sum(${refunds.amountMinor}), 0)::bigint` })
+        .from(refunds)
+        .where(and(eq(refunds.orderId, orderId), sql`${refunds.status} <> 'failed'`))) as [{ out: number }];
+      owed = Number(order.total) - Number(out);
+    }
+    const refundDue = owed > 0;
     await tx
       .update(orders)
       .set({
         orderStatus: "cancelled",
         cancelReason: why,
-        ...(refundDue ? { needsResolution: true, resolutionNote: `Cancelled after payment. Refund ${formatINR(Number(order.total))} from Razorpay's dashboard.` } : {}),
+        ...(refundDue ? { needsResolution: true, resolutionNote: `Cancelled after payment. Refund ${formatINR(owed)} from the order's Refund panel.` } : {}),
       })
       .where(eq(orders.id, orderId));
     const restocked = await restockCancelledOrder(tx, orderId, actorId);
