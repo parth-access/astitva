@@ -19,5 +19,6 @@ Read `README.md` and `docs/DECISIONS.md` first.
 - After a catalogue edit in a server action call `updateTag("catalog")`; elsewhere `revalidateTag("catalog", "max")`.
 - Never select supplier, acquisition cost or internal ref in storefront code (`src/modules/catalog`).
 - Schema changes: edit `src/db/schema.ts`, run `npm run db:generate`, read the SQL, commit it.
+- `.env` and `.env.local` use the local `astitva_dev` database with email off. The live database is only in `.env.live`; use it (`DOTENV_CONFIG_PATH=.env.live`) only when asked to act on the live shop.
 - Run `npm run check` before committing. Integration tests need `DATABASE_URL_TEST` and wipe that database.
 - Commit as `Parth <parthsaarthichhikara@gmail.com>` (e.g. `git -c user.name=Parth -c user.email=parthsaarthichhikara@gmail.com commit ...`). Never add `Co-Authored-By` or any other AI/Claude trailer, and never commit under a Claude or bot identity.

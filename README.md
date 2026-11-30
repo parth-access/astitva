@@ -32,24 +32,31 @@ cp .env.example .env
 cp .env.example .env.local
 ```
 
-### Database: Supabase
+### Database: local for work, Supabase only on purpose
 
-1. In the Supabase dashboard open **Connect** and copy the **Session pooler** connection string. Put it in `DATABASE_URL` in both env files, with your database password filled in. Do not add `?sslmode=`.
-2. Open **Project Settings → Database → SSL configuration** and download the certificate. Save it as `certs/supabase-ca.crt` in this folder (git-ignored).
-3. Create the tables and load the sample products:
+`.env` and `.env.local` point at a local Postgres (`postgres://localhost:5432/astitva_dev`) with no `RESEND_API_KEY`, so `npm run dev` and every script work on sample data and print emails instead of sending them. Create it and load the sample products:
 
 ```bash
+createdb astitva_dev
 npm run db:migrate
 npm run db:seed        # SAMPLE products only (refuses to run in production)
 npm run dev
 ```
+
+The live database and the real email key live in `.env.live` (git-ignored), read only when you ask for it:
+
+```bash
+DOTENV_CONFIG_PATH=.env.live npm run db:migrate
+```
+
+To set `.env.live` up: in the Supabase dashboard open **Connect** and copy the **Session pooler** connection string into its `DATABASE_URL`, with the database password filled in (no `?sslmode=`). Open **Project Settings → Database → SSL configuration**, download the certificate and save it as `certs/supabase-ca.crt` (git-ignored).
 
 ### Admin accounts
 
 There is no public sign-up. Create an admin, and send them a link to set their password:
 
 ```bash
-npm run admin:create -- --email krishna@example.com --name "Krishna"
+DOTENV_CONFIG_PATH=.env.live npm run admin:create -- --email krishna@example.com --name "Krishna"
 ```
 
 Without `RESEND_API_KEY` the link is printed in the terminal instead of emailed (so are customers' sign-in and verification codes, which makes local testing easy). On first sign-in at `/admin`, each admin sets up a 6-digit code in an authenticator app; nothing else in the admin opens until they do. Running the command again for an existing admin sends a fresh link (a password reset).
@@ -146,7 +153,7 @@ Don't set `NODE_ENV` (Netlify does), `DATABASE_CA_CERT_FILE` or `DATABASE_URL_TE
 
 Two GitHub workflows, both skip quietly until their settings exist:
 
-- `/api/cron/frequent` (send and retry emails, close online checkouts unpaid after 2 hours, mark lapsed holds, settle Razorpay refunds that got no answer) is called from inside the database. Every 15 minutes `pg_cron` asks `private.housekeeping_has_work()` and calls the site only if there's work, or if the job hasn't run for 3 hours. Turn it on once with `npm run jobs:schedule -- https://astitva.store` (needs `DATABASE_URL` and the site's `CRON_SECRET`; run it again after changing the secret). Its runs show in the admin's activity log; the database's own record is in `cron.job_run_details` and `net._http_response`.
+- `/api/cron/frequent` (send and retry emails, close online checkouts unpaid after 2 hours, mark lapsed holds, settle Razorpay refunds that got no answer) is called from inside the database. Every 15 minutes `pg_cron` asks `private.housekeeping_has_work()` and calls the site only if there's work, or if the job hasn't run for 3 hours. Turn it on once with `DOTENV_CONFIG_PATH=.env.live npm run jobs:schedule -- https://astitva.store` (needs the live `DATABASE_URL` and the site's `CRON_SECRET`; run it again after changing the secret). Its runs show in the admin's activity log; the database's own record is in `cron.job_run_details` and `net._http_response`.
 - `.github/workflows/scheduled.yml` calls `/api/cron/daily` once a day (expired bags, old limit counters; the call also keeps the free Supabase project from pausing). The frequent job also emails back-in-stock alerts for stock freed by unpaid checkouts. Needs `SITE_URL` (the live address; a repository variable or a secret) and the secret `CRON_SECRET` (same value as the site's `CRON_SECRET`; after changing it on Netlify, redeploy). Run either job by hand from **Actions → Scheduled jobs → Run workflow** to check the setup.
 - `.github/workflows/backup.yml` dumps the database nightly, encrypts it with `BACKUP_PASSPHRASE` and keeps it 30 days as a workflow download. Secrets: `BACKUP_DATABASE_URL`, `DATABASE_CA_CERT`, `BACKUP_PASSPHRASE`. The repository is public: backups are only ever stored encrypted. Keep the passphrase in the password manager; without it the backups can't be read. If a secret is missing the run fails (red), so a night without a backup is never mistaken for one with.
 

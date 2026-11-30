@@ -13,7 +13,8 @@ import { config } from "dotenv";
 import { sql } from "drizzle-orm";
 import { createDb } from "../src/db/create";
 
-config({ path: [".env.local", ".env"] });
+// Meant for the live database: DOTENV_CONFIG_PATH=.env.live npm run jobs:schedule -- https://astitva.store
+config({ path: process.env.DOTENV_CONFIG_PATH ?? [".env.local", ".env"] });
 
 async function main() {
   const site = process.argv[2]?.replace(/\/$/, "");
