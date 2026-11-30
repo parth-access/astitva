@@ -167,11 +167,14 @@ export async function resumePaymentAction(orderId: string, key: string): Promise
   if (!z.uuid().safeParse(orderId).success || !isOrderLinkKey(orderId, key, env().BETTER_AUTH_SECRET) || !rzp) {
     return { error: "This order can't be paid from here." };
   }
+  // Each try renews the stock hold: limited like placing an order.
+  if (!(await allowRequest(LIMITS.checkoutIp))) return { error: "Too many tries in a short time. Please wait a few minutes." };
   try {
     return { payment: await openPayment(db, rzp, orderId) };
   } catch (err) {
     if (err instanceof PaymentError) {
       if (err.code === "sold_out") return { error: "Sorry: these pieces sold while your order waited for payment. Nothing was charged, and the order is closed." };
+      if (err.code === "expired") return { error: "The time to pay for this order ran out, so it's closed and nothing was charged. Your pieces are back on sale: add them to your bag again to order." };
       return { error: err.code === "not_payable" ? "This order is no longer waiting for payment." : "The payment service is unavailable. Please try again in a minute." };
     }
     throw err;

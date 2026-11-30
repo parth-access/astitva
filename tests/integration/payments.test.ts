@@ -75,6 +75,18 @@ describe.skipIf(!hasDb)("online payment", () => {
     expect(await onHand(db, neverPaid.v.id)).toBe(1);
   });
 
+  it("stops renewing holds 45 minutes after the order: Pay now then closes it and frees the stock", async () => {
+    const fake = fakeRazorpay();
+    const { v, placed } = await checkout(1);
+    await openPayment(db, fake.rzp, placed.orderId);
+    await db.execute(sql`update orders set created_at = now() - interval '46 minutes' where id = ${placed.orderId}`);
+
+    await expect(openPayment(db, fake.rzp, placed.orderId)).rejects.toMatchObject({ code: "expired" });
+    expect(await orderRow(placed.orderId)).toMatchObject({ orderStatus: "cancelled", cancelReason: "Not paid in time" });
+    expect((await db.select().from(inventoryReservations).where(eq(inventoryReservations.orderId, placed.orderId))).every((r) => r.status !== "active")).toBe(true);
+    expect(await onHand(db, v.id)).toBe(1);
+  });
+
   it("is paid only once Razorpay says so: signature, amount, then stock becomes a sale", async () => {
     const fake = fakeRazorpay();
     const { v, bagId, placed } = await checkout(1);

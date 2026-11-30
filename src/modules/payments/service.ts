@@ -29,7 +29,7 @@ import { orderMachine, orderPaymentMachine, paymentAttemptMachine } from "@/modu
 import type { Razorpay, RazorpayPayment, RazorpayRefund } from "./razorpay";
 import { refundUpdateFromRazorpay } from "./refunds";
 
-export type PaymentErrorCode = "not_found" | "not_payable" | "sold_out" | "bad_signature" | "mismatch" | "not_paid" | "provider";
+export type PaymentErrorCode = "not_found" | "not_payable" | "expired" | "sold_out" | "bad_signature" | "mismatch" | "not_paid" | "provider";
 
 export class PaymentError extends Error {
   constructor(
@@ -40,6 +40,13 @@ export class PaymentError extends Error {
     this.name = "PaymentError";
   }
 }
+
+/**
+ * How long after placing an order it can still be paid. Each "Pay now"
+ * renews the stock hold, so without an end one visitor could keep pieces
+ * off sale for hours; after this the order closes and the stock is free.
+ */
+export const PAYMENT_WINDOW_MINUTES = 45;
 
 /** What the browser needs to open Razorpay's window. Nothing secret. */
 export type CheckoutSession = {
@@ -71,6 +78,7 @@ export async function openPayment(db: Db, rzp: Razorpay, orderId: string): Promi
     if (order.paymentMethod !== "online" || order.orderStatus !== "pending_payment" || order.paymentStatus !== "unpaid") {
       throw new PaymentError("not_payable", "This order isn't waiting for an online payment.");
     }
+    if (Date.now() - order.createdAt.getTime() > PAYMENT_WINDOW_MINUTES * 60_000) return { kind: "expired" as const };
     const session = (razorpayOrderId: string): CheckoutSession => ({
       keyId: rzp.keyId,
       testMode: rzp.testMode,
@@ -107,6 +115,10 @@ export async function openPayment(db: Db, rzp: Razorpay, orderId: string): Promi
   });
 
   if (opened.kind === "open") return opened.session;
+  if (opened.kind === "expired") {
+    await abandonOrder(db, orderId, "Not paid in time");
+    throw new PaymentError("expired", "The time to pay for this order has run out.");
+  }
   if (opened.kind === "sold_out") {
     await abandonOrder(db, orderId, "Sold out before payment");
     throw new PaymentError("sold_out", "The pieces sold while this order waited for payment.");
