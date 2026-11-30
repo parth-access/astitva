@@ -17,6 +17,7 @@ import { and, asc, eq, isNull, lt, ne, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db/create";
 import { auditLogs, orderEvents, orders, payments, refunds } from "@/db/schema";
 import { formatINR } from "@/lib/money";
+import { releaseCodeUse } from "@/modules/discounts/service";
 import { alertOwners, queueEmail } from "@/modules/email/outbox";
 import { orderMachine, orderPaymentMachine, refundMachine } from "@/modules/orders/machines";
 import { RazorpayError, type Razorpay, type RazorpayRefund } from "./razorpay";
@@ -183,6 +184,8 @@ async function settle(tx: Tx, refundId: string, actorId: string | null) {
     if (order!.orderStatus === "pending_payment" && orderMachine.can(order!.orderStatus, "cancelled")) {
       await tx.update(orders).set({ orderStatus: "cancelled", cancelReason: order!.cancelReason ?? "Refunded: the pieces had sold" }).where(eq(orders.id, order!.id));
       await tx.insert(orderEvents).values({ orderId: order!.id, eventType: "order.cancelled", fromStatus: "pending_payment", toStatus: "cancelled", actorType: "system" });
+      // Like every other cancel: the order never went ahead, so its code is usable again.
+      await releaseCodeUse(tx, order!.id);
     }
     if (order!.needsResolution) {
       await tx

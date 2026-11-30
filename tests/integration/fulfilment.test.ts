@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq, sql } from "drizzle-orm";
-import { adminRoleAssignments, emailOutbox, inventoryMovements, orderEvents, orders, refunds, shipments, storeSettings, users } from "../../src/db/schema";
+import { adminRoleAssignments, discountCodes, emailOutbox, inventoryMovements, orderEvents, orders, refunds, shipments, storeSettings, users } from "../../src/db/schema";
 import { renderEmail } from "../../src/modules/email/templates";
 import { addToBag, openBag } from "../../src/modules/bag/service";
 import type { CheckoutInput } from "../../src/modules/checkout/input";
@@ -14,6 +14,7 @@ import {
   shipOrder,
   unpackOrder,
 } from "../../src/modules/orders/fulfilment";
+import { createCode } from "../../src/modules/discounts/service";
 import { cancelOrder, OrderRuleError } from "../../src/modules/orders/service";
 import { reconcileRefunds, refundableMinor, RefundError, refundOrder } from "../../src/modules/payments/refunds";
 import { confirmFromCheckout, handleWebhook, openPayment } from "../../src/modules/payments/service";
@@ -224,8 +225,15 @@ describe.skipIf(!hasDb)("after the order: packing, shipping, returns and refunds
     expect(await orderRow(placed.orderId)).toMatchObject({ needsResolution: true, orderStatus: "pending_payment" });
     expect(await rule(packOrder(db, placed.orderId, admin))).toMatch(/flagged/);
 
+    // The order had used a one-time code.
+    const codeId = await createCode(db, { code: "ONCE", kind: "percent", value: 1000, minSubtotalMinor: 0, startsAt: null, endsAt: null, maxUses: 1, onePerPhone: false, note: null }, admin);
+    await db.update(orders).set({ discountCodeId: codeId }).where(eq(orders.id, placed.orderId));
+    await db.update(discountCodes).set({ usesCount: 1 }).where(eq(discountCodes.id, codeId));
+
     await refundOrder(db, fake.rzp, placed.orderId, admin, { amountMinor: 349_900, reason: "Sold out before payment", method: "razorpay" });
     expect(await orderRow(placed.orderId)).toMatchObject({ orderStatus: "cancelled", paymentStatus: "refunded", needsResolution: false });
+    // The order never went ahead, so the buyer can use the code again.
+    expect((await db.select().from(discountCodes).where(eq(discountCodes.id, codeId)))[0]!.usesCount).toBe(0);
   });
 
   it("tells the buyer an order was cancelled, once, and keeps the reason private", async () => {
