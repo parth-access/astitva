@@ -23,7 +23,7 @@ export function SiteHeader({ notice }: { notice?: string | null }) {
     // it a layer of its own, so it's lifted above the page for the menu.
     <header className="relative z-30 print:hidden" style={{ viewTransitionName: "site-header" }}>
       {notice ? <p className="bg-espresso px-4 py-2 text-center text-xs text-ivory">{notice}</p> : null}
-      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-6 sm:px-8 md:py-8">
+      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:gap-4 py-6 sm:px-8 md:py-8">
         <nav aria-label="Main" className="hidden md:block">
           <ul className="flex gap-8 text-sm">
             {left.map((item) => (
@@ -55,11 +55,11 @@ export function SiteHeader({ notice }: { notice?: string | null }) {
         </MenuDisclosure>
 
         <Link href="/" transitionTypes={BACK} className="justify-self-center text-center" aria-label="Astitva, home">
-          <span className="block font-display text-2xl tracking-[0.42em] [margin-right:-0.42em] md:text-3xl">ASTITVA</span>
+          <span className="block font-display text-2xl tracking-[0.42em] [margin-right:-0.42em] max-[359px]:text-xl max-[359px]:tracking-[0.32em] max-[359px]:[margin-right:-0.32em] md:text-3xl">ASTITVA</span>
           <span className="mt-1 block font-accent text-sm italic text-espresso-soft md:text-base">Your true form</span>
         </Link>
 
-        <div className="flex items-center gap-8 justify-self-end">
+        <div className="flex items-center gap-1 justify-self-end md:gap-8">
           <nav aria-label="Secondary" className="hidden md:block">
             <ul className="flex gap-8 text-sm">
               {right.map((item) => (
@@ -71,8 +71,8 @@ export function SiteHeader({ notice }: { notice?: string | null }) {
               ))}
             </ul>
           </nav>
-          {/* On phones it's in the menu: the masthead has no room beside the bag. */}
-          <Link href="/account" transitionTypes={ACROSS} aria-label="Your account" title="Your account" className="-mx-2 hidden size-11 place-items-center text-espresso hover:text-burgundy md:grid">
+          {/* An account is needed to order, so it's beside the bag on phones too. */}
+          <Link href="/account" transitionTypes={ACROSS} aria-label="Your account" title="Your account" className="-mx-1.5 grid size-11 place-items-center text-espresso hover:text-burgundy md:-mx-2">
             {/* A head and shoulders. */}
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
               <circle cx="12" cy="8.5" r="3.75" />
