@@ -221,6 +221,20 @@ export async function getDetails(db: DbOrTx, userId: string): Promise<AccountDet
   return row ? { name: row.name, email: row.email ?? "", phone: row.phone } : null;
 }
 
+/**
+ * Where the customer's last order went, to fill in checkout when they have
+ * no saved address (they unticked "save", or saved none yet).
+ */
+export async function lastOrderAddress(db: DbOrTx, userId: string): Promise<AddressSnapshot | null> {
+  const [row] = await db
+    .select({ address: orders.addressSnapshot })
+    .from(orders)
+    .where(eq(orders.userId, userId))
+    .orderBy(desc(orders.createdAt))
+    .limit(1);
+  return row?.address ?? null;
+}
+
 /** Name and mobile. A changed mobile isn't proved, so it finds no orders until it is. */
 export async function updateDetails(db: DbOrTx, userId: string, input: DetailsInput): Promise<void> {
   const [current] = await db.select({ phone: users.phone }).from(users).where(eq(users.id, userId));

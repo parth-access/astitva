@@ -7,6 +7,7 @@ import {
   AccountError,
   deleteAccount,
   deleteAddress,
+  lastOrderAddress,
   listAccountOrders,
   listAddresses,
   MAX_ADDRESSES,
@@ -78,6 +79,18 @@ describe.skipIf(!hasDb)("customer accounts", () => {
   });
   afterAll(async () => {
     await db.$client.end();
+  });
+
+  it("starts checkout from the last order's address, and only the customer's own", async () => {
+    const meera = await customer("meera@example.com");
+    const other = await customer("asha@example.com");
+    expect(await lastOrderAddress(db, meera.id)).toBeNull();
+    await order({ userId: other.id });
+    expect(await lastOrderAddress(db, meera.id)).toBeNull();
+    const o = await order({ userId: meera.id });
+    await db.update(orders).set({ addressSnapshot: { ...o.addressSnapshot, city: "Mumbai" }, createdAt: new Date(Date.now() + 1000) }).where(eq(orders.id, o.id));
+    await order({ userId: meera.id });
+    expect((await lastOrderAddress(db, meera.id))?.city).toBe("Mumbai");
   });
 
   it("lists the customer's orders: their own, and guest orders with their email, never anyone else's", async () => {

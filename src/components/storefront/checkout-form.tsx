@@ -23,6 +23,8 @@ export type CheckoutAccount = {
   phone: string | null;
   /** Room for one more saved address. */
   canSave: boolean;
+  /** With no saved addresses: the last order's address, to start the form from. */
+  lastAddress: { phone: string; line1: string; line2: string; landmark: string; city: string; state: string; pincode: string } | null;
   addresses: { id: string; recipientName: string; phone: string; lines: string; place: string; isDefault: boolean }[];
 };
 
@@ -70,7 +72,13 @@ export function CheckoutForm({
   };
   const [paying, setPaying] = useState<Paying>({ phase: "idle" });
   // What they typed last time, else what the account knows.
-  const filled: Record<string, string> = { name: account?.name ?? "", phone: account?.phone ?? "", email: account?.email ?? "" };
+  const last = account?.lastAddress;
+  const filled: Record<string, string> = {
+    name: account?.name ?? "",
+    phone: account?.phone || last?.phone || "",
+    email: account?.email ?? "",
+    ...(last ? { line1: last.line1, line2: last.line2, landmark: last.landmark, city: last.city, state: last.state, pincode: last.pincode } : {}),
+  };
   const v = (k: string) => state.values?.[k] ?? filled[k] ?? "";
   const saved = account?.addresses ?? [];
   const [where, setWhere] = useState<string>(() => state.values?.savedAddress ?? (saved.find((a) => a.isDefault) ?? saved[0])?.id ?? "new");

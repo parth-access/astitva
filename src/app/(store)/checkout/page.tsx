@@ -8,7 +8,7 @@ import { Track } from "@/components/storefront/analytics";
 import { CheckoutForm, type CheckoutAccount } from "@/components/storefront/checkout-form";
 import { db } from "@/db/client";
 import { gaItem, gaRupees } from "@/lib/analytics";
-import { getDetails, listAddresses, MAX_ADDRESSES } from "@/modules/account/service";
+import { getDetails, lastOrderAddress, listAddresses, MAX_ADDRESSES } from "@/modules/account/service";
 import { requireCustomer } from "@/modules/auth/customer";
 import { currentBag } from "@/modules/bag/current";
 import { readBag } from "@/modules/bag/service";
@@ -90,7 +90,12 @@ async function Checkout() {
 async function accountFor(userId: string): Promise<CheckoutAccount | null> {
   const [details, addresses] = await Promise.all([getDetails(db, userId), listAddresses(db, userId)]);
   if (!details) return null;
+  // No saved address: start from where the last order went.
+  const last = addresses.length ? null : await lastOrderAddress(db, userId);
   return {
+    lastAddress: last
+      ? { phone: last.phone, line1: last.line1, line2: last.line2 ?? "", landmark: last.landmark ?? "", city: last.city, state: last.state, pincode: last.pincode }
+      : null,
     name: details.name,
     email: details.email,
     phone: details.phone,
