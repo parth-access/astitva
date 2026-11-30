@@ -9,7 +9,12 @@ export default async function setup() {
     console.warn("DATABASE_URL_TEST not set: integration tests will be skipped.");
     return;
   }
-  if (!/test/i.test(new URL(url).pathname)) {
+  // These tests drop every table: only ever on a local database named for testing.
+  const { hostname, pathname } = new URL(url);
+  if (!["localhost", "127.0.0.1", "[::1]", "::1"].includes(hostname)) {
+    throw new Error(`Refusing to reset a database on ${hostname}: DATABASE_URL_TEST must be a local database.`);
+  }
+  if (!/test/i.test(pathname)) {
     throw new Error("Refusing to reset a database whose name does not contain 'test'.");
   }
   const db = createDb(url, { max: 1 });
