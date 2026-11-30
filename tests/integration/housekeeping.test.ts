@@ -17,7 +17,7 @@ const ctx = { appUrl: "https://astitva.test", linkSecret: "s".repeat(32) };
 function buyer(email: string | null = "asha@example.com"): CheckoutInput {
   return {
     idempotencyKey: randomUUID(),
-    contact: { name: "Asha Rao", phone: "9812345678", email },
+    contact: { name: "Asha Rao", phone: "9812345678", email: email as string },
     address: { recipientName: "Asha Rao", phone: "9812345678", line1: "12 Model Town", city: "Sonipat", state: "Haryana", pincode: "131001", countryCode: "IN" },
     note: "Please call first",
   };

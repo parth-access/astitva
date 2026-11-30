@@ -71,7 +71,7 @@ describe("parseCheckoutForm", () => {
   const valid = {
     name: "Asha Rao",
     phone: "+91 98123 45678",
-    email: "",
+    email: " Asha@Example.com ",
     line1: "12 Model Town",
     city: "Sonipat",
     state: "Haryana",
@@ -84,11 +84,22 @@ describe("parseCheckoutForm", () => {
     return f;
   };
 
+  it("requires an email, for the receipt and updates", () => {
+    for (const email of ["", "   ", "not-an-email"]) {
+      const r = parseCheckoutForm(form({ ...valid, email }));
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.errors.email).toMatch(/email address/);
+    }
+    const missing: Record<string, string> = { ...valid };
+    delete missing.email;
+    expect(parseCheckoutForm(form(missing)).ok).toBe(false);
+  });
+
   it("builds the address snapshot", () => {
     const r = parseCheckoutForm(form(valid));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.data.contact).toEqual({ name: "Asha Rao", phone: "9812345678", email: null });
+    expect(r.data.contact).toEqual({ name: "Asha Rao", phone: "9812345678", email: "asha@example.com" });
     expect(r.data.address).toEqual({
       recipientName: "Asha Rao",
       phone: "9812345678",

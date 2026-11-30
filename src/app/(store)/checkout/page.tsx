@@ -9,7 +9,7 @@ import { CheckoutForm, type CheckoutAccount } from "@/components/storefront/chec
 import { db } from "@/db/client";
 import { gaItem, gaRupees } from "@/lib/analytics";
 import { getDetails, listAddresses, MAX_ADDRESSES } from "@/modules/account/service";
-import { getCustomer } from "@/modules/auth/customer";
+import { requireCustomer } from "@/modules/auth/customer";
 import { currentBag } from "@/modules/bag/current";
 import { readBag } from "@/modules/bag/service";
 import { EMPTY_BAG } from "@/modules/bag/types";
@@ -58,7 +58,7 @@ async function Checkout() {
   const lines = bag.lines.map((l) => ({ unitPriceMinor: l.priceMinor, quantity: l.quantity }));
   const totals = priceOrder(lines, settings);
   const rzp = razorpay();
-  const account = await accountFor((await getCustomer())?.id ?? null);
+  const account = await accountFor((await requireCustomer("/checkout")).id);
   // The order key below is new on every request, never prerendered.
   await connection();
   return (
@@ -87,8 +87,7 @@ async function Checkout() {
 }
 
 /** A signed-in customer's details and saved addresses, to fill the form in. */
-async function accountFor(userId: string | null): Promise<CheckoutAccount | null> {
-  if (!userId) return null;
+async function accountFor(userId: string): Promise<CheckoutAccount | null> {
   const [details, addresses] = await Promise.all([getDetails(db, userId), listAddresses(db, userId)]);
   if (!details) return null;
   return {

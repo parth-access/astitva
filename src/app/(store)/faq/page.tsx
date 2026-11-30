@@ -31,8 +31,8 @@ const SECTIONS: { id: string; title: string; faqs: { q: string; a: ReactNode }[]
         q: "Do I need an account to order?",
         a: (
           <>
-            No. Add pieces to your bag and check out with your name, mobile number and address. An email is optional, but it&apos;s how your receipt and updates reach you. If
-            you like, <L href="/account/sign-up">make an account</L> to see all your orders in one place, keep your addresses and save pieces for later.
+            Yes. <L href="/account/sign-up">Make an account</L> (or sign in) before you check out: your receipt and every update on your order go to its email. It
+            also keeps all your orders in one place, your addresses and the pieces you save for later.
           </>
         ),
       },

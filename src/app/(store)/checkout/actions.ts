@@ -82,6 +82,8 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
 
   const parsed = parseCheckoutForm(form, saved);
   if (!parsed.ok) return { errors: parsed.errors, values };
+  // An order needs an account (the page sends signed-out visitors to sign in; a post can skip the page).
+  if (!customer) return { errors: {}, values, message: "Please sign in again to place your order. Your bag is saved." };
   if (!(await allowRequest(LIMITS.checkoutIp)) || !(await allowRequest(LIMITS.checkoutPhone, parsed.data.contact.phone))) {
     return { errors: {}, values, message: "Too many orders in a short time. Please wait a little, or message us and we'll help." };
   }
@@ -94,7 +96,7 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
 
   let placed;
   try {
-    placed = await placeOrder(db, bag.id, parsed.data, customer?.id ?? null);
+    placed = await placeOrder(db, bag.id, parsed.data, customer.id);
   } catch (err) {
     if (err instanceof CheckoutError) {
       if (err.code === "discount") return { errors: { discountCode: err.detail ?? MESSAGES.discount }, values, discountRejected: true };

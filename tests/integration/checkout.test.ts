@@ -105,7 +105,7 @@ describe.skipIf(!hasDb)("bag and checkout", () => {
   it("records the signed-in customer, so the order shows in their account", async () => {
     const v = await createVariant(db, { onHand: 1 });
     const [meera] = await db.insert(users).values({ name: "Meera", email: "meera@example.com" }).returning();
-    const placed = await placeOrder(db, await bagWith(v.id), buyer({ email: null }), meera!.id);
+    const placed = await placeOrder(db, await bagWith(v.id), buyer({ email: "meera@example.com" }), meera!.id);
     const [order] = await db.select().from(orders).where(eq(orders.id, placed.orderId));
     expect(order!.userId).toBe(meera!.id);
   });

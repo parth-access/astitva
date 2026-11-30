@@ -112,7 +112,7 @@ describe.skipIf(!hasDb)("online payment", () => {
     // Someone else buys the last one while this buyer is still paying.
     const other = await openBag(db, null);
     await addToBag(db, other.id, v.id);
-    await placePaid(db, other.id, { ...buyer(), contact: { name: "Meera", phone: "9811111111", email: null } });
+    await placePaid(db, other.id, { ...buyer(), contact: { name: "Meera", phone: "9811111111", email: "meera@example.com" } });
 
     const { reply } = fake.pay(session.razorpayOrderId);
     expect(await confirmFromCheckout(db, fake.rzp, reply)).toMatchObject({ outcome: "needs_resolution" });
@@ -159,7 +159,7 @@ describe.skipIf(!hasDb)("online payment", () => {
     await expireHolds(db, second.placed.orderId);
     const other = await openBag(db, null);
     await addToBag(db, other.id, second.v.id);
-    await placePaid(db, other.id, { ...buyer(), contact: { name: "Meera", phone: "9811111111", email: null } });
+    await placePaid(db, other.id, { ...buyer(), contact: { name: "Meera", phone: "9811111111", email: "meera@example.com" } });
     await expect(openPayment(db, fake.rzp, second.placed.orderId)).rejects.toMatchObject({ code: "sold_out" });
     expect(await orderRow(second.placed.orderId)).toMatchObject({ orderStatus: "cancelled", paymentStatus: "unpaid" });
     const holds = await db.select().from(inventoryReservations).where(eq(inventoryReservations.orderId, second.placed.orderId));

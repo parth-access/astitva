@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
 /**
- * Sends signed-out visitors of /admin to the admin login, and of /account to
- * the customer sign-in. This only checks that a session cookie exists;
+ * Sends signed-out visitors of /admin to the admin login, and of /account and
+ * /checkout to the customer sign-in (an account is needed to order). This only checks that a session cookie exists;
  * requireAdmin() and requireCustomer() on every page and action are the real checks.
  */
 const PUBLIC_ACCOUNT_PATHS = ["/account/sign-in", "/account/sign-up", "/account/forgot-password"];
@@ -11,7 +11,7 @@ const PUBLIC_ADMIN_PATHS = ["/admin/login", "/admin/verify", "/admin/forgot-pass
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/account" || pathname.startsWith("/account/")) {
+  if (pathname === "/account" || pathname.startsWith("/account/") || pathname === "/checkout") {
     if (PUBLIC_ACCOUNT_PATHS.includes(pathname) || getSessionCookie(request, { cookiePrefix: "astitva" })) return NextResponse.next();
     const signIn = new URL("/account/sign-in", request.url);
     signIn.searchParams.set("next", pathname);
@@ -23,5 +23,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*", "/account", "/account/:path*"],
+  matcher: ["/admin", "/admin/:path*", "/account", "/account/:path*", "/checkout"],
 };

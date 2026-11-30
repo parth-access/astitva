@@ -315,7 +315,7 @@ export const POLICY_PAGES: PolicyPage[] = [
       {
         heading: "Your account",
         body: [
-          "You don't need an account to order. If you make one, keep your password to yourself; you're responsible for orders placed from your account. You can delete it at any time.",
+          "You need an account to order. Keep your password to yourself; you're responsible for orders placed from your account. You can delete it at any time.",
         ],
       },
       {

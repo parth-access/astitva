@@ -28,7 +28,7 @@ export default function SignUpPage({ searchParams }: PageProps<"/account/sign-up
           <SignUp searchParams={searchParams} />
         </Suspense>
       </div>
-      <p className="mt-10 text-center text-xs text-espresso-soft">You never need an account to order.</p>
+      <p className="mt-10 text-center text-xs text-espresso-soft">An account is needed to order: it&apos;s where your receipt and updates go.</p>
     </div>
   );
 }

@@ -20,7 +20,8 @@ function buyer(opts: { phone?: string; email?: string | null; code?: string } = 
   const phone = opts.phone ?? "9812345678";
   return {
     idempotencyKey: randomUUID(),
-    contact: { name: "Asha Rao", phone, email: opts.email === undefined ? "asha@example.com" : opts.email },
+    // `null`: an order from before checkout required an email (old orders still have none).
+    contact: { name: "Asha Rao", phone, email: (opts.email === undefined ? "asha@example.com" : opts.email) as string },
     address: { recipientName: "Asha Rao", phone, line1: "12 Model Town", city: "Sonipat", state: "Haryana", pincode: "131001", countryCode: "IN" },
     note: null,
     discountCode: opts.code ?? null,

@@ -187,13 +187,14 @@ export function CheckoutForm({
                 hint="For the courier, and in case we need to reach you about your order."
               />
               <Field
-                label="Email (optional)"
+                label="Email"
                 name="email"
                 type="email"
                 autoComplete="email"
+                required
                 defaultValue={v("email")}
                 error={e("email")}
-                hint="For your receipt."
+                hint="Your receipt and order updates go here."
               />
             </div>
           </Step>

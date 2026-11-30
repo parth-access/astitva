@@ -41,7 +41,7 @@ export const addressFields = {
 
 const checkoutSchema = z.object({
   ...contactFields,
-  email: z.preprocess(blank, z.email("An email address, or leave it blank.").max(254).nullable()),
+  email: z.preprocess((v) => (typeof v === "string" ? v.trim() : ""), z.email("An email address, for your receipt and order updates.").max(254)),
   ...addressFields,
   note: optional(500),
   discountCode: optional(40),
@@ -53,7 +53,7 @@ const savedAddressSchema = checkoutSchema.omit({ line1: true, line2: true, landm
 
 export type CheckoutInput = {
   idempotencyKey: string;
-  contact: { name: string; phone: string; email: string | null };
+  contact: { name: string; phone: string; email: string };
   address: AddressSnapshot;
   note: string | null;
   /** As typed; checked and claimed under lock when the order is placed. */
@@ -99,7 +99,7 @@ export function parseCheckoutForm(
     ok: true,
     data: {
       idempotencyKey: d.key,
-      contact: { name: d.name, phone: d.phone, email: d.email?.toLowerCase() ?? null },
+      contact: { name: d.name, phone: d.phone, email: d.email.toLowerCase() },
       address,
       note: d.note,
       discountCode: d.discountCode,

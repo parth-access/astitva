@@ -17,7 +17,7 @@ describe.skipIf(!hasDb)("the admin's Today numbers", () => {
     await addToBag(db, bag.id, v.id);
     return placePaid(db, bag.id, {
       idempotencyKey: randomUUID(),
-      contact: { name: "Asha Rao", phone, email: null },
+      contact: { name: "Asha Rao", phone, email: "asha@example.com" },
       address: { recipientName: "Asha Rao", phone, line1: "12 Model Town", city: "Sonipat", state: "Haryana", pincode: "131001", countryCode: "IN" },
       note: null,
       discountCode: null,
