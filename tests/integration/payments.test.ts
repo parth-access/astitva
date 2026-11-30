@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { emailOutbox, inventoryReservations, orderEvents, orders, paymentEvents, payments, storeSettings } from "../../src/db/schema";
 import { addToBag, openBag, readBag } from "../../src/modules/bag/service";
 import type { CheckoutInput } from "../../src/modules/checkout/input";
 import { placeOrder } from "../../src/modules/checkout/service";
 import { confirmFromCheckout, handleWebhook, openPayment, PaymentError } from "../../src/modules/payments/service";
+import { closeAbandonedCheckouts } from "../../src/modules/jobs/service";
 import { fakeRazorpay } from "./fake-razorpay";
 import { createVariant, expireHolds, hasDb, makeDb, movementSum, onHand, placePaid, resetData } from "./helpers";
 
@@ -46,6 +47,32 @@ describe.skipIf(!hasDb)("online payment", () => {
     const [hold] = await db.select().from(inventoryReservations).where(eq(inventoryReservations.orderId, placed.orderId));
     expect(hold).toMatchObject({ status: "active", quantity: 1 });
     expect((await readBag(db, bagId)).lines[0]).toMatchObject({ quantity: 1, available: 1 });
+  });
+
+  it("asks Razorpay before closing an old checkout: a payment nobody heard about is recorded, not cancelled", async () => {
+    const fake = fakeRazorpay();
+    const paid = await checkout(1);
+    const authorizedOnly = await checkout(1);
+    const neverPaid = await checkout(1);
+    for (const o of [paid, authorizedOnly, neverPaid]) {
+      const session = await openPayment(db, fake.rzp, o.placed.orderId);
+      if (o === paid) fake.pay(session.razorpayOrderId);
+      if (o === authorizedOnly) fake.pay(session.razorpayOrderId, { status: "authorized" });
+    }
+    await db.execute(sql`update orders set created_at = now() - interval '3 hours'`);
+
+    // Razorpay down: nothing is cancelled blind.
+    fake.setDown(true);
+    expect(await closeAbandonedCheckouts(db, fake.rzp)).toBe(0);
+    expect((await orderRow(paid.placed.orderId)).orderStatus).toBe("pending_payment");
+
+    fake.setDown(false);
+    expect(await closeAbandonedCheckouts(db, fake.rzp)).toBe(1);
+    expect(await orderRow(paid.placed.orderId)).toMatchObject({ orderStatus: "confirmed", paymentStatus: "paid" });
+    expect(await orderRow(authorizedOnly.placed.orderId)).toMatchObject({ orderStatus: "confirmed", paymentStatus: "paid" });
+    expect(await orderRow(neverPaid.placed.orderId)).toMatchObject({ orderStatus: "cancelled", paymentStatus: "unpaid" });
+    expect(await onHand(db, paid.v.id)).toBe(0);
+    expect(await onHand(db, neverPaid.v.id)).toBe(1);
   });
 
   it("is paid only once Razorpay says so: signature, amount, then stock becomes a sale", async () => {

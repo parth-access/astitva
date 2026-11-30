@@ -56,6 +56,8 @@ export function fakeRazorpay(opts: { refundStatus?: "processed" | "pending" | "f
       p.status = "captured";
       return Response.json(p);
     }
+    const orderPayments = /^\/orders\/([^/]+)\/payments$/.exec(path);
+    if (orderPayments) return Response.json({ items: [...paymentsById.values()].filter((p) => p.order_id === orderPayments[1]) });
     const fetchP = /^\/payments\/([^/]+)$/.exec(path);
     if (fetchP && paymentsById.has(fetchP[1]!)) return Response.json(paymentsById.get(fetchP[1]!));
     return new Response(JSON.stringify({ error: { description: "Not found" } }), { status: 404 });

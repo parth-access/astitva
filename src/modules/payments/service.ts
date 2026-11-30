@@ -127,6 +127,9 @@ export async function abandonOrder(db: Db, orderId: string, reason: string) {
   });
 }
 
+/** Who reported the payment: the buyer's browser, Razorpay's webhook, or the job that checks before cancelling. */
+export type PaymentSource = "browser" | "webhook" | "job";
+
 export type ConfirmOutcome =
   | { outcome: "paid"; orderId: string; orderNumber: string }
   | { outcome: "already_paid"; orderId: string; orderNumber: string }
@@ -154,9 +157,10 @@ export async function confirmFromCheckout(
 
 /**
  * Mark the order paid for a captured Razorpay payment, exactly once.
- * Called from the browser path and from the webhook (payment.captured).
+ * Called from the browser path, the webhook (payment.captured) and the
+ * abandoned-checkout job.
  */
-export async function recordCapture(db: Db, payment: RazorpayPayment, source: "browser" | "webhook"): Promise<ConfirmOutcome> {
+export async function recordCapture(db: Db, payment: RazorpayPayment, source: PaymentSource): Promise<ConfirmOutcome> {
   if (payment.status !== "captured") throw new PaymentError("not_paid", `Payment is ${payment.status}, not captured.`);
   if (!payment.order_id) throw new PaymentError("mismatch", "Payment has no Razorpay order.");
 
@@ -192,7 +196,7 @@ export async function recordCapture(db: Db, payment: RazorpayPayment, source: "b
     await tx.insert(orderEvents).values({
       orderId: order!.id,
       eventType: "payment.captured",
-      actorType: source === "webhook" ? "system" : "customer",
+      actorType: source === "browser" ? "customer" : "system",
       metadata: { razorpayPaymentId: payment.id, amountMinor: payment.amount, method: payment.method ?? null, source },
     });
 
@@ -222,7 +226,7 @@ export async function recordCapture(db: Db, payment: RazorpayPayment, source: "b
  * and flagged for Krishna to refund from Razorpay's dashboard, rather than
  * failing, which would leave Razorpay retrying the webhook and the money unseen.
  */
-async function extraPayment(tx: Tx, order: typeof orders.$inferSelect, payment: RazorpayPayment, source: "browser" | "webhook"): Promise<ConfirmOutcome> {
+async function extraPayment(tx: Tx, order: typeof orders.$inferSelect, payment: RazorpayPayment, source: PaymentSource): Promise<ConfirmOutcome> {
   const ref = { orderId: order.id, orderNumber: order.orderNumber };
   const [seen] = await tx
     .select({ id: orderEvents.id })
@@ -232,7 +236,7 @@ async function extraPayment(tx: Tx, order: typeof orders.$inferSelect, payment: 
     await tx.insert(orderEvents).values({
       orderId: order.id,
       eventType: "payment.extra",
-      actorType: source === "webhook" ? "system" : "customer",
+      actorType: source === "browser" ? "customer" : "system",
       metadata: { razorpayPaymentId: payment.id, amountMinor: payment.amount, source },
     });
     const note = `Paid twice: Razorpay payment ${payment.id} (${formatINR(payment.amount)}) came after the order was already paid. Refund it from Razorpay's dashboard.`;

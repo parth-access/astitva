@@ -47,6 +47,8 @@ export type Razorpay = {
   testMode: boolean;
   createOrder(input: { amountMinor: number; receipt: string; notes: Record<string, string> }): Promise<RazorpayOrder>;
   fetchPayment(paymentId: string): Promise<RazorpayPayment>;
+  /** Every payment made against a Razorpay order, to learn whether one went through that we never heard about. */
+  listOrderPayments(razorpayOrderId: string): Promise<RazorpayPayment[]>;
   capturePayment(paymentId: string, amountMinor: number): Promise<RazorpayPayment>;
   /** Refund part or all of a captured payment, back to how it was paid. */
   refundPayment(paymentId: string, amountMinor: number, notes: Record<string, string>): Promise<RazorpayRefund>;
@@ -115,6 +117,8 @@ export function createRazorpay(keys: RazorpayKeys, fetchImpl: typeof fetch = fet
     createOrder: ({ amountMinor, receipt, notes }) =>
       call<RazorpayOrder>("POST", "/orders", { amount: amountMinor, currency: "INR", receipt, notes }),
     fetchPayment: (paymentId) => call<RazorpayPayment>("GET", `/payments/${encodeURIComponent(paymentId)}`),
+    listOrderPayments: async (razorpayOrderId) =>
+      (await call<{ items: RazorpayPayment[] }>("GET", `/orders/${encodeURIComponent(razorpayOrderId)}/payments`)).items,
     capturePayment: (paymentId, amountMinor) =>
       call<RazorpayPayment>("POST", `/payments/${encodeURIComponent(paymentId)}/capture`, { amount: amountMinor, currency: "INR" }),
     refundPayment: (paymentId, amountMinor, notes) =>

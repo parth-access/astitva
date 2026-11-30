@@ -165,7 +165,7 @@ describe.skipIf(!hasDb)("emails, alerts, scheduled jobs and limits", () => {
     await db.execute(sql`update inventory_reservations set expires_at = now() + interval '1 hour' where order_id = ${stale.orderId}`);
     expect(await onHand(db, stale.v.id)).toBe(2);
 
-    expect(await closeAbandonedCheckouts(db)).toBe(1);
+    expect(await closeAbandonedCheckouts(db, null)).toBe(1);
     expect((await db.select().from(orders).where(eq(orders.id, stale.orderId)))[0]).toMatchObject({ orderStatus: "cancelled", cancelReason: "Not paid within two hours" });
     expect((await db.select().from(orders).where(eq(orders.id, fresh.orderId)))[0]!.orderStatus).toBe("pending_payment");
     const [hold] = await db.select().from(inventoryReservations).where(eq(inventoryReservations.orderId, stale.orderId));
