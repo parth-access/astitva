@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Build output and agent worktrees (whole copies of the repo): not our source.
+    ".open-next/**",
+    ".netlify/**",
+    ".claude/**",
   ]),
 ]);
 

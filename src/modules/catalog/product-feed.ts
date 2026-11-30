@@ -48,7 +48,6 @@ export type FeedSettings = {
 /** Text for XML: escaped, with the control characters XML can't hold removed. */
 function xml(text: string): string {
   return text
-    // eslint-disable-next-line no-control-regex -- removing exactly these
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
