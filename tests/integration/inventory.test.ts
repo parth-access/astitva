@@ -70,6 +70,11 @@ describe.skipIf(!hasDb)("inventory engine (real Postgres)", () => {
     expect(await getPieceAvailability(db, v.productId)).toEqual({});
   });
 
+  it("tells nothing about a draft piece's stock", async () => {
+    const draft = await createVariant(db, { onHand: 4, status: "draft" });
+    expect(await getPieceAvailability(db, draft.productId)).toEqual({});
+  });
+
   it("50 buyers taken at once racing for 2 units: stock never goes negative", async () => {
     const v = await createVariant(db, { onHand: 2 });
     const { won } = await race(v.id, 50, "commit");

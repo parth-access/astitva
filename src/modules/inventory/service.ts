@@ -146,11 +146,13 @@ export async function getAvailability(db: DbOrTx, variantIds: string[]): Promise
 }
 
 /** What can be bought right now of each of a piece's offered variants, by variant id. */
+/** Stock by variant for a piece on sale. A draft or archived piece answers nothing. */
 export async function getPieceAvailability(db: DbOrTx, productId: string): Promise<Record<string, number>> {
   const variants = await db
     .select({ id: productVariants.id })
     .from(productVariants)
-    .where(and(eq(productVariants.productId, productId), eq(productVariants.isActive, true)));
+    .innerJoin(products, eq(products.id, productVariants.productId))
+    .where(and(eq(productVariants.productId, productId), eq(productVariants.isActive, true), eq(products.status, "active")));
   return Object.fromEntries(await getAvailability(db, variants.map((v) => v.id)));
 }
 
