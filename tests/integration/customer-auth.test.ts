@@ -152,6 +152,23 @@ describe.skipIf(!hasDb)("customer sign-in", () => {
     expect((await readCustomer(shop, call.headers()))?.emailVerified).toBe(true);
   });
 
+  it("gives someone who signed up with another person's email nothing once its owner signs in with a code", async () => {
+    // An attacker signs up with the victim's email and a password, and stays signed in.
+    await shop.api.signUpEmail({ body: { name: "Not Riya", email: "riya@example.com", password: "attacker password" } });
+    const attacker = customer();
+    expect((await attacker("/sign-in/email", { email: "riya@example.com", password: "attacker password" })).status).toBe(200);
+    expect(await readCustomer(shop, attacker.headers())).not.toBeNull();
+
+    // Riya, who owns the mailbox, signs in with a code.
+    const { call: riya, res } = await signIn("riya@example.com");
+    expect(res.status).toBe(200);
+    expect((await readCustomer(shop, riya.headers()))?.emailVerified).toBe(true);
+
+    // The attacker's session and password are gone: whatever Riya orders, they can't see.
+    expect(await readCustomer(shop, attacker.headers())).toBeNull();
+    expect((await customer()("/sign-in/email", { email: "riya@example.com", password: "attacker password" })).status).toBe(401);
+  });
+
   it("sets a new password with an emailed code, even for an account that never had one", async () => {
     // Meera signed up with a code earlier: no password yet.
     const call = customer();
