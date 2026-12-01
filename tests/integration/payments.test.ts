@@ -98,6 +98,24 @@ describe.skipIf(!hasDb)("online payment", () => {
     expect(await onHand(db, v.id)).toBe(1);
   });
 
+  it("Pay now after the window asks Razorpay first: a payment nobody heard about is recorded, not cancelled", async () => {
+    const fake = fakeRazorpay();
+    const { v, placed } = await checkout(1);
+    const session = await openPayment(db, fake.rzp, placed.orderId);
+    fake.pay(session.razorpayOrderId); // paid, but the browser died and no webhook came
+    await db.execute(sql`update orders set created_at = now() - interval '46 minutes' where id = ${placed.orderId}`);
+
+    // Razorpay down: the order is left alone, not closed blind.
+    fake.setDown(true);
+    await expect(openPayment(db, fake.rzp, placed.orderId)).rejects.toMatchObject({ code: "provider" });
+    expect((await orderRow(placed.orderId)).orderStatus).toBe("pending_payment");
+
+    fake.setDown(false);
+    await expect(openPayment(db, fake.rzp, placed.orderId)).rejects.toMatchObject({ code: "not_payable" });
+    expect(await orderRow(placed.orderId)).toMatchObject({ orderStatus: "confirmed", paymentStatus: "paid" });
+    expect(await onHand(db, v.id)).toBe(0);
+  });
+
   it("is paid only once Razorpay says so: signature, amount, then stock becomes a sale", async () => {
     const fake = fakeRazorpay();
     const { v, bagId, placed } = await checkout(1);

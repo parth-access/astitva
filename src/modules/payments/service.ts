@@ -115,6 +115,12 @@ export async function openPayment(db: Db, rzp: Razorpay, orderId: string): Promi
   });
 
   if (opened.kind === "open") return opened.session;
+  if (opened.kind === "expired" || opened.kind === "sold_out") {
+    // About to close it: first make sure the buyer didn't pay already and we never heard.
+    const paid = await paidAfterAll(db, rzp, orderId);
+    if (paid === "paid") throw new PaymentError("not_payable", "This order has been paid already.");
+    if (paid === "unknown") throw new PaymentError("provider", "Razorpay couldn't be asked whether this order was paid.");
+  }
   if (opened.kind === "expired") {
     await abandonOrder(db, orderId, "Not paid in time");
     throw new PaymentError("expired", "The time to pay for this order has run out.");
