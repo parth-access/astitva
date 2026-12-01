@@ -49,7 +49,7 @@ export async function previewDiscountAction(input: string, phone: string): Promi
   if (!bag) return { ok: false, message: "Your bag is empty." };
   const contents = await readBag(db, bag.id);
   const lines = contents.lines.map((l) => ({ unitPriceMinor: l.priceMinor, quantity: l.quantity }));
-  const check = await checkCode(db, input, { subtotalMinor: contents.subtotalMinor, phone: normaliseMobile(phone) });
+  const check = await checkCode(db, input, { subtotalMinor: contents.subtotalMinor, phone: normaliseMobile(phone), userId: (await getCustomer())?.id ?? null });
   if (!check.ok) return check;
   const settings = await getCheckoutSettings();
   return { ok: true, code: check.code, label: check.label, totals: priceOrder(lines, settings, check.rule) };

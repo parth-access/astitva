@@ -10,7 +10,7 @@
  *   paid. Callers run it inside the one transition to "cancelled", so it
  *   happens once per order.
  */
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, ne, or, sql } from "drizzle-orm";
 import type { DbOrTx, Tx } from "@/db/create";
 import { auditLogs, discountCodes, orders } from "@/db/schema";
 import { formatINR } from "@/lib/money";
@@ -42,21 +42,26 @@ export class DiscountError extends Error {
 
 type Code = typeof discountCodes.$inferSelect;
 
+/** The order the code is for. `userId`: the signed-in buyer, if known. */
+export type CodeContext = { subtotalMinor: number; phone: string | null; userId?: string | null };
+
 /** Why this code can't be used on this order, or null. */
-async function problem(db: DbOrTx, code: Code | undefined, ctx: { subtotalMinor: number; phone: string | null }, now: Date): Promise<string | null> {
+async function problem(db: DbOrTx, code: Code | undefined, ctx: CodeContext, now: Date): Promise<string | null> {
   if (!code || !code.isActive) return "That code isn't valid.";
   if (code.startsAt && code.startsAt > now) return "That code isn't active yet.";
   if (code.endsAt && code.endsAt <= now) return "That code has expired.";
   if (code.maxUses !== null && code.usesCount >= code.maxUses) return "That code has been used up.";
   const min = Number(code.minSubtotalMinor);
   if (ctx.subtotalMinor < min) return `That code needs pieces worth at least ${formatINR(min)}.`;
-  if (code.onePerPhone && ctx.phone) {
+  // "Once per buyer": the typed mobile isn't proved, so the account counts too.
+  const who = [ctx.phone ? eq(orders.contactPhone, ctx.phone) : null, ctx.userId ? eq(orders.userId, ctx.userId) : null].filter((w) => w !== null);
+  if (code.onePerPhone && who.length) {
     const [used] = await db
       .select({ id: orders.id })
       .from(orders)
-      .where(and(eq(orders.discountCodeId, code.id), eq(orders.contactPhone, ctx.phone), ne(orders.orderStatus, "cancelled")))
+      .where(and(eq(orders.discountCodeId, code.id), or(...who), ne(orders.orderStatus, "cancelled")))
       .limit(1);
-    if (used) return "That code has already been used with this mobile number.";
+    if (used) return "That code has already been used with this account or mobile number.";
   }
   return null;
 }
@@ -66,7 +71,7 @@ const ruleOf = (c: Code): DiscountRule => ({ kind: c.kind, value: c.value });
 export type CodeCheck = { ok: true; id: string; code: string; rule: DiscountRule; label: string } | { ok: false; message: string };
 
 /** Preview for the checkout page. The order re-checks under lock. */
-export async function checkCode(db: DbOrTx, input: string, ctx: { subtotalMinor: number; phone: string | null }): Promise<CodeCheck> {
+export async function checkCode(db: DbOrTx, input: string, ctx: CodeContext): Promise<CodeCheck> {
   const code = normaliseCode(input);
   if (!code) return { ok: false, message: "That code isn't valid." };
   const [row] = await db.select().from(discountCodes).where(eq(discountCodes.code, code));
@@ -76,7 +81,7 @@ export async function checkCode(db: DbOrTx, input: string, ctx: { subtotalMinor:
 }
 
 /** Inside the checkout transaction: lock, re-check, count the use. */
-export async function claimCode(tx: Tx, input: string, ctx: { subtotalMinor: number; phone: string }) {
+export async function claimCode(tx: Tx, input: string, ctx: CodeContext & { phone: string }) {
   const code = normaliseCode(input);
   if (!code) throw new DiscountError("That code isn't valid.");
   const [row] = await tx.select().from(discountCodes).where(eq(discountCodes.code, code)).for("update");

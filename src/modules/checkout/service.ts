@@ -142,6 +142,7 @@ export async function placeOrder(db: Db, bagId: string, input: CheckoutInput, us
         discount = await claimCode(tx, input.discountCode, {
           subtotalMinor: priced.reduce((n, l) => n + l.unitPriceMinor * l.quantity, 0),
           phone: input.contact.phone,
+          userId,
         });
       } catch (err) {
         if (err instanceof DiscountError) throw new CheckoutError("discount", [], err.message);

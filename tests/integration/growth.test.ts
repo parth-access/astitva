@@ -32,11 +32,11 @@ describe.skipIf(!hasDb)("find my order, back-in-stock alerts, discount codes", (
   const db = makeDb(8);
   let admin: string;
 
-  async function placed(opts: Parameters<typeof buyer>[0] & { units?: number; price?: number; quantity?: number } = {}) {
+  async function placed(opts: Parameters<typeof buyer>[0] & { units?: number; price?: number; quantity?: number; userId?: string } = {}) {
     const v = await createVariant(db, { onHand: opts.units ?? 5, priceMinor: opts.price ?? 349_900 });
     const bag = await openBag(db, null);
     await addToBag(db, bag.id, v.id, opts.quantity ?? 1);
-    return { v, ...(await placeOrder(db, bag.id, buyer(opts))) };
+    return { v, ...(await placeOrder(db, bag.id, buyer(opts), opts.userId ?? null)) };
   }
   const uses = async (code: string) => (await db.select().from(discountCodes).where(eq(discountCodes.code, code)))[0]!.usesCount;
   const newCode = (over: Partial<Parameters<typeof createCode>[1]> = {}) =>
@@ -142,11 +142,23 @@ describe.skipIf(!hasDb)("find my order, back-in-stock alerts, discount codes", (
 
       await newCode({ code: "ONCE" });
       await placed({ code: "ONCE" });
-      expect(await at("once", 349_900, "9812345678")).toMatchObject({ ok: false, message: "That code has already been used with this mobile number." });
+      expect(await at("once", 349_900, "9812345678")).toMatchObject({ ok: false, message: "That code has already been used with this account or mobile number." });
       const err = await placed({ code: "ONCE" }).catch((e: unknown) => e);
       expect(err).toBeInstanceOf(CheckoutError);
-      expect(err).toMatchObject({ code: "discount", detail: "That code has already been used with this mobile number." });
+      expect(err).toMatchObject({ code: "discount", detail: "That code has already been used with this account or mobile number." });
       expect(await uses("ONCE")).toBe(1);
+    });
+
+    it("a once-per-buyer code can't be reused from the same account by typing another mobile", async () => {
+      const [u] = await db.insert(users).values({ name: "Asha", email: "asha@example.com", emailVerified: true }).returning();
+      await newCode({ code: "WELCOME" });
+      await placed({ code: "WELCOME", userId: u!.id });
+      expect(await checkCode(db, "WELCOME", { subtotalMinor: 349_900, phone: "9899999999", userId: u!.id })).toMatchObject({ ok: false });
+      const err = await placed({ code: "WELCOME", phone: "9899999999", userId: u!.id }).catch((e: unknown) => e);
+      expect(err).toMatchObject({ code: "discount", detail: "That code has already been used with this account or mobile number." });
+      // Someone else, with their own number, still can.
+      expect(await checkCode(db, "WELCOME", { subtotalMinor: 349_900, phone: "9899999999", userId: null })).toMatchObject({ ok: true });
+      expect(await uses("WELCOME")).toBe(1);
     });
 
     it("a limited code can't be overused by buyers racing, and cancelled orders give their use back", async () => {
