@@ -178,6 +178,25 @@ export async function paidAfterAll(db: Db, rzp: Razorpay, orderId: string): Prom
   return "unpaid";
 }
 
+/**
+ * Before a bag checks out again (which cancels its unpaid order): was that
+ * order paid after all? On phones UPI often leaves the browser, so Razorpay's
+ * window never reports back and the bag is still full. The paid order, if
+ * any; "unknown" if Razorpay couldn't be asked.
+ */
+export async function earlierPaidCheckout(db: Db, rzp: Razorpay, bagId: string): Promise<{ orderId: string; orderNumber: string } | "unknown" | null> {
+  const waiting = await db
+    .select({ orderId: orders.id, orderNumber: orders.orderNumber })
+    .from(orders)
+    .where(and(eq(orders.idempotencyScope, bagId), eq(orders.orderStatus, "pending_payment"), eq(orders.paymentStatus, "unpaid")));
+  for (const o of waiting) {
+    const paid = await paidAfterAll(db, rzp, o.orderId);
+    if (paid === "paid") return o;
+    if (paid === "unknown") return "unknown";
+  }
+  return null;
+}
+
 /** Who reported the payment: the buyer's browser, Razorpay's webhook, or the job that checks before cancelling. */
 export type PaymentSource = "browser" | "webhook" | "job";
 

@@ -23,7 +23,7 @@ import { allowRequest } from "@/modules/limits/request";
 import { LIMITS } from "@/modules/limits/service";
 import { sendQueuedEmailsSoon } from "@/modules/email/soon";
 import { razorpay } from "@/modules/payments/client";
-import { confirmFromCheckout, openPayment, PaymentError, type CheckoutSession } from "@/modules/payments/service";
+import { confirmFromCheckout, earlierPaidCheckout, openPayment, PaymentError, type CheckoutSession } from "@/modules/payments/service";
 
 export type CheckoutState = {
   errors: Record<string, string>;
@@ -93,6 +93,15 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
 
   const bag = await currentBag();
   if (!bag) return { errors: {}, message: MESSAGES.empty, values };
+
+  // Placing again cancels the bag's unpaid order: first make sure it wasn't paid meanwhile.
+  const earlier = await earlierPaidCheckout(db, rzp, bag.id);
+  if (earlier === "unknown") return { errors: {}, message: "We couldn't reach the payment service, so nothing was placed. Please try again in a minute.", values };
+  if (earlier) {
+    updateTag(CATALOG_TAG);
+    sendQueuedEmailsSoon();
+    redirect(linkFor(earlier.orderId, earlier.orderNumber));
+  }
 
   let placed;
   try {

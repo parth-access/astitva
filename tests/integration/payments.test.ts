@@ -5,7 +5,7 @@ import { emailOutbox, inventoryReservations, orderEvents, orders, paymentEvents,
 import { addToBag, openBag, readBag } from "../../src/modules/bag/service";
 import type { CheckoutInput } from "../../src/modules/checkout/input";
 import { placeOrder } from "../../src/modules/checkout/service";
-import { confirmFromCheckout, handleWebhook, openPayment, PaymentError } from "../../src/modules/payments/service";
+import { confirmFromCheckout, earlierPaidCheckout, handleWebhook, openPayment, PaymentError } from "../../src/modules/payments/service";
 import { closeAbandonedCheckouts } from "../../src/modules/jobs/service";
 import { fakeRazorpay } from "./fake-razorpay";
 import { createVariant, expireHolds, hasDb, makeDb, movementSum, onHand, placePaid, resetData } from "./helpers";
@@ -114,6 +114,21 @@ describe.skipIf(!hasDb)("online payment", () => {
     await expect(openPayment(db, fake.rzp, placed.orderId)).rejects.toMatchObject({ code: "not_payable" });
     expect(await orderRow(placed.orderId)).toMatchObject({ orderStatus: "confirmed", paymentStatus: "paid" });
     expect(await onHand(db, v.id)).toBe(0);
+  });
+
+  it("before the same bag checks out again, finds an earlier order paid while the browser was away", async () => {
+    const fake = fakeRazorpay();
+    const { bagId, placed } = await checkout(1);
+    const session = await openPayment(db, fake.rzp, placed.orderId);
+    expect(await earlierPaidCheckout(db, fake.rzp, bagId)).toBeNull();
+
+    fake.pay(session.razorpayOrderId); // UPI app paid; Razorpay's window never reported back
+    fake.setDown(true);
+    expect(await earlierPaidCheckout(db, fake.rzp, bagId)).toBe("unknown");
+    fake.setDown(false);
+    expect(await earlierPaidCheckout(db, fake.rzp, bagId)).toEqual({ orderId: placed.orderId, orderNumber: placed.orderNumber });
+    expect(await orderRow(placed.orderId)).toMatchObject({ orderStatus: "confirmed", paymentStatus: "paid" });
+    expect((await readBag(db, bagId)).count).toBe(0);
   });
 
   it("is paid only once Razorpay says so: signature, amount, then stock becomes a sale", async () => {
