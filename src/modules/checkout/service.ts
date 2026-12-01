@@ -1,6 +1,7 @@
 /**
- * Guest checkout. Everything that costs money is read from the database here,
- * under lock, never from the browser.
+ * Checkout. The buyer is signed in and gives an email (checkout/actions.ts
+ * refuses otherwise). Everything that costs money is read from the database
+ * here, under lock, never from the browser.
  *
  * Every order is paid online. It waits "pending_payment" with its stock held for the
  * store's reservation time (15 minutes by default); the bag is kept until the
@@ -88,7 +89,10 @@ async function supersedeUnpaid(tx: Tx, bagId: string) {
   }
 }
 
-/** `userId`: the signed-in customer placing it, if any, so the order shows in their account. */
+/**
+ * `userId`: the signed-in customer placing it, so the order shows in their
+ * account. The storefront always passes one; null is for tests and old data.
+ */
 export async function placeOrder(db: Db, bagId: string, input: CheckoutInput, userId: string | null = null): Promise<PlacedOrder> {
   return db.transaction(async (tx) => {
     // One checkout per bag at a time: a double tap waits here, then finds the order below.
@@ -232,8 +236,9 @@ export async function placeOrder(db: Db, bagId: string, input: CheckoutInput, us
 }
 
 /**
- * A placed order: the buyer's "thank you" (if they gave an email) and the
- * owners' alert. Once per order, however often this is called.
+ * A placed order: the buyer's "thank you" and the owners' alert. Once per
+ * order, however often this is called. Orders from before checkout required
+ * an email have none, so the buyer's email is skipped for them.
  */
 export async function queueOrderPlacedEmails(tx: Tx, orderId: string, orderNumber: string, buyerEmail: string | null) {
   if (buyerEmail) await queueEmail(tx, { dedupeKey: `order_placed:${orderId}`, template: "order_placed", to: buyerEmail, payload: { orderId, orderNumber } });
