@@ -145,7 +145,6 @@ export async function getAvailability(db: DbOrTx, variantIds: string[]): Promise
   return new Map(variants.map((v) => [v.id, Math.max(0, v.onHand - (held.get(v.id) ?? 0))]));
 }
 
-/** What can be bought right now of each of a piece's offered variants, by variant id. */
 /** Stock by variant for a piece on sale. A draft or archived piece answers nothing. */
 export async function getPieceAvailability(db: DbOrTx, productId: string): Promise<Record<string, number>> {
   const variants = await db
