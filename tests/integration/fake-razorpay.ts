@@ -57,6 +57,9 @@ export function fakeRazorpay(opts: { refundStatus?: "processed" | "pending" | "f
       return Response.json(p);
     }
     const orderPayments = /^\/orders\/([^/]+)\/payments$/.exec(path);
+    if (orderPayments && !orderAmounts.has(orderPayments[1]!)) {
+      return new Response(JSON.stringify({ error: { code: "BAD_REQUEST_ERROR", description: "The id provided does not exist" } }), { status: 400 });
+    }
     if (orderPayments) return Response.json({ items: [...paymentsById.values()].filter((p) => p.order_id === orderPayments[1]) });
     const fetchP = /^\/payments\/([^/]+)$/.exec(path);
     if (fetchP && paymentsById.has(fetchP[1]!)) return Response.json(paymentsById.get(fetchP[1]!));

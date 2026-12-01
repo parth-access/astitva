@@ -75,6 +75,17 @@ describe.skipIf(!hasDb)("online payment", () => {
     expect(await onHand(db, neverPaid.v.id)).toBe(1);
   });
 
+  it("closes an old checkout whose Razorpay order Razorpay doesn't know (made under other keys)", async () => {
+    const { v, placed } = await checkout(1);
+    await openPayment(db, fakeRazorpay().rzp, placed.orderId);
+    await db.execute(sql`update orders set created_at = now() - interval '3 hours'`);
+
+    // A different account's keys: Razorpay answers 400 for that order, every time.
+    expect(await closeAbandonedCheckouts(db, fakeRazorpay().rzp)).toBe(1);
+    expect(await orderRow(placed.orderId)).toMatchObject({ orderStatus: "cancelled", paymentStatus: "unpaid" });
+    expect(await onHand(db, v.id)).toBe(1);
+  });
+
   it("stops renewing holds 45 minutes after the order: Pay now then closes it and frees the stock", async () => {
     const fake = fakeRazorpay();
     const { v, placed } = await checkout(1);

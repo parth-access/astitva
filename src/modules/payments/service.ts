@@ -26,7 +26,7 @@ import { releaseCodeUse } from "@/modules/discounts/service";
 import { issueReceipt } from "@/modules/receipts/service";
 import { alertOwners } from "@/modules/email/outbox";
 import { orderMachine, orderPaymentMachine, paymentAttemptMachine } from "@/modules/orders/machines";
-import type { Razorpay, RazorpayPayment, RazorpayRefund } from "./razorpay";
+import { RazorpayError, type Razorpay, type RazorpayPayment, type RazorpayRefund } from "./razorpay";
 import { refundUpdateFromRazorpay } from "./refunds";
 
 export type PaymentErrorCode = "not_found" | "not_payable" | "expired" | "sold_out" | "bad_signature" | "mismatch" | "not_paid" | "provider";
@@ -137,6 +137,39 @@ export async function abandonOrder(db: Db, orderId: string, reason: string) {
     await releaseCodeUse(tx, orderId);
     await tx.insert(orderEvents).values({ orderId, eventType: "order.cancelled", fromStatus: o.status, toStatus: "cancelled", actorType: "system", metadata: { reason } });
   });
+}
+
+/**
+ * Before cancelling an unpaid order, ask Razorpay: a buyer may have paid while
+ * the browser died and the webhook never came. "paid": a captured (or only
+ * authorized, captured here) payment was found and is now recorded. "unpaid":
+ * nothing was paid. "unknown": Razorpay couldn't be asked, so don't cancel yet.
+ */
+export async function paidAfterAll(db: Db, rzp: Razorpay, orderId: string): Promise<"paid" | "unpaid" | "unknown"> {
+  const attempts = await db.select({ razorpayOrderId: payments.providerOrderId }).from(payments).where(eq(payments.orderId, orderId));
+  try {
+    for (const { razorpayOrderId } of attempts) {
+      let found: RazorpayPayment[];
+      try {
+        found = await rzp.listOrderPayments(razorpayOrderId);
+      } catch (err) {
+        // Razorpay doesn't know this order (made under other keys): nothing can have been paid on it.
+        if (err instanceof RazorpayError && (err.status === 400 || err.status === 404)) continue;
+        throw err;
+      }
+      for (let p of found) {
+        if (p.status === "authorized") p = await rzp.capturePayment(p.id, p.amount);
+        if (p.status === "captured") {
+          await recordCapture(db, p, "job");
+          return "paid";
+        }
+      }
+    }
+  } catch (err) {
+    console.error(`[payments] couldn't tell whether order ${orderId} was paid; asking again later`, (err as Error).message);
+    return "unknown";
+  }
+  return "unpaid";
 }
 
 /** Who reported the payment: the buyer's browser, Razorpay's webhook, or the job that checks before cancelling. */

@@ -9,7 +9,7 @@
  */
 import { and, eq, like, lt, or, sql } from "drizzle-orm";
 import type { Db } from "@/db/create";
-import { auditLogs, carts, orders, payments } from "@/db/schema";
+import { auditLogs, carts, orders } from "@/db/schema";
 import type { SendEmail } from "@/lib/email";
 import { logActivity } from "@/modules/activity/log";
 import { processOutbox } from "@/modules/email/outbox";
@@ -18,7 +18,7 @@ import { markLapsedReservations } from "@/modules/inventory/service";
 import { clearOldLimits } from "@/modules/limits/service";
 import type { Razorpay } from "@/modules/payments/razorpay";
 import { reconcileRefunds } from "@/modules/payments/refunds";
-import { abandonOrder, recordCapture } from "@/modules/payments/service";
+import { abandonOrder, paidAfterAll } from "@/modules/payments/service";
 import { clearOldAlerts, notifyRestocked } from "@/modules/alerts/service";
 
 /** Online checkouts nobody paid for are cancelled after this long. Their holds lapsed long before. */
@@ -49,26 +49,6 @@ export async function closeAbandonedCheckouts(db: Db, rzp: Razorpay | null, olde
     closed++;
   }
   return closed;
-}
-
-/** What Razorpay knows about an order's payment attempts: "paid" (now recorded), "unpaid", or "unknown" (couldn't ask). */
-async function paidAfterAll(db: Db, rzp: Razorpay, orderId: string): Promise<"paid" | "unpaid" | "unknown"> {
-  const attempts = await db.select({ razorpayOrderId: payments.providerOrderId }).from(payments).where(eq(payments.orderId, orderId));
-  for (const { razorpayOrderId } of attempts) {
-    try {
-      for (let p of await rzp.listOrderPayments(razorpayOrderId)) {
-        if (p.status === "authorized") p = await rzp.capturePayment(p.id, p.amount);
-        if (p.status === "captured") {
-          await recordCapture(db, p, "job");
-          return "paid";
-        }
-      }
-    } catch (err) {
-      console.error(`[jobs] couldn't ask Razorpay about order ${orderId}; trying next run`, (err as Error).message);
-      return "unknown";
-    }
-  }
-  return "unpaid";
 }
 
 export async function clearExpiredBags(db: Db): Promise<number> {
