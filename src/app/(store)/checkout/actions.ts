@@ -160,8 +160,10 @@ export async function confirmPaymentAction(input: z.infer<typeof reply>): Promis
     sendQueuedEmailsSoon();
     return { path: linkFor(result.orderId, result.orderNumber) };
   } catch (err) {
-    // A real payment we couldn't confirm is worth a look, whatever the cause.
-    await alertError(db, "Payment confirmation", `Razorpay payment ${parsed.data.razorpayPaymentId} (order ${parsed.data.razorpayOrderId}): ${(err as Error).message}`).catch(() => {});
+    // A real payment we couldn't confirm is worth a look, each one on its own (alerts are one per
+    // kind per hour). An unsigned reply is no payment at all, and must not use up that alert.
+    const unsigned = err instanceof PaymentError && err.code === "bad_signature";
+    if (!unsigned) await alertError(db, `Payment confirmation ${parsed.data.razorpayPaymentId}`, `Razorpay payment ${parsed.data.razorpayPaymentId} (order ${parsed.data.razorpayOrderId}): ${(err as Error).message}`).catch(() => {});
     sendQueuedEmailsSoon();
     if (err instanceof PaymentError) {
       return { error: "We couldn't confirm that payment yet. If money left your account, it is safe: we'll match it within minutes, and your order page will update." };
