@@ -25,6 +25,7 @@ import { breadcrumbLd, pageMeta, productLd } from "@/lib/seo";
 import { JsonLd } from "@/components/brand/json-ld";
 import { OptionsSkeleton, PieceSkeleton } from "@/components/lookbook/skeletons";
 import { getAdjacentPieces, getProductBySlug, getStorefront, listCategories, listPieces, listRelatedPieces, type ProductDetail } from "@/modules/catalog/queries";
+import { deliveryLine } from "@/modules/checkout/pricing";
 import { getCheckoutSettings } from "@/modules/checkout/queries";
 import { atLeastOne } from "@/lib/static-params";
 
@@ -141,15 +142,9 @@ function hasMeasurements(variants: ProductDetail["variants"]) {
  */
 async function DeliveryFacts({ countryOfOrigin }: { countryOfOrigin: string }) {
   const s = await getCheckoutSettings();
-  const delivery =
-    s.shippingFlatMinor === 0
-      ? "Free delivery across India"
-      : s.freeShippingThresholdMinor !== null
-        ? `Free delivery on orders of ${formatINR(s.freeShippingThresholdMinor)} or more`
-        : `Delivery ${formatINR(s.shippingFlatMinor)} anywhere in India`;
   const facts = [
     `Leaves us within ${POLICY_TERMS.dispatch}`,
-    delivery,
+    deliveryLine(s),
     "Pay online: UPI, cards or net banking",
     `Return or exchange within ${POLICY_TERMS.returnWindow}`,
     `Made in ${countryOfOrigin}`,

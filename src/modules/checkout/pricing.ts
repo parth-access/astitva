@@ -1,4 +1,4 @@
-import { assertNonNegativePaise, percentOf, type Paise } from "@/lib/money";
+import { assertNonNegativePaise, formatINR, percentOf, type Paise } from "@/lib/money";
 
 /** The store settings that decide what an order costs. */
 export type PricingSettings = {
@@ -6,6 +6,13 @@ export type PricingSettings = {
   /** Orders at or above this ship free. Null: the flat charge always applies. */
   freeShippingThresholdMinor: Paise | null;
 };
+
+/** What delivery costs, in one line for buyers, from the same settings checkout charges by. */
+export function deliveryLine(s: PricingSettings): string {
+  if (s.shippingFlatMinor === 0) return "Free delivery across India";
+  if (s.freeShippingThresholdMinor !== null) return `Free delivery on orders of ${formatINR(s.freeShippingThresholdMinor)} or more`;
+  return `Delivery ${formatINR(s.shippingFlatMinor)} anywhere in India`;
+}
 
 export type OrderTotals = {
   subtotalMinor: Paise;
