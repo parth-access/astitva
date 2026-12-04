@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import Image from "next/image";
 import Link from "next/link";
+import { pageMeta } from "@/lib/seo";
 import { whatsappLink } from "@/lib/format";
 import { formatMobile } from "@/lib/india";
 import { ACROSS } from "@/lib/transition-types";
@@ -17,74 +18,83 @@ function showWhatsapp(n: string) {
   return n.length === 12 && n.startsWith("91") ? formatMobile(n.slice(2)) : `+${n}`;
 }
 
-const card = "group block rounded-3xl border border-taupe/40 bg-[rgb(255_252_245/0.7)] p-7 transition-colors hover:border-espresso sm:p-8";
+const row = "flex min-h-12 items-center justify-between gap-4 border-t border-espresso/25 py-3 text-sm transition-colors hover:text-burgundy";
 
-/** WhatsApp and email come from Lookbook & settings in the admin. */
+/**
+ * The contact page's signature: a note card on a dark desk, WhatsApp first.
+ * WhatsApp, email and the concierge's name come from Lookbook & settings.
+ */
 export default async function ContactPage() {
   const c = await getConcierge();
+  const who = c.name?.trim() || null;
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-28 pt-12 sm:px-8 md:pt-20">
-      <p className="caption text-xl">We&apos;d love to hear from you</p>
-      <h1 className="mt-2 text-5xl italic md:text-6xl">Contact us</h1>
-      <p className="mt-5 max-w-xl leading-relaxed text-espresso-soft">
-        A question about a piece, how it fits, or an order on its way? Write to us. A real person reads every message and replies as soon as we can.
-      </p>
+    <div className="bg-espresso text-ivory">
+      <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-24 pt-14 sm:px-8 md:grid-cols-[1fr_minmax(0,28rem)] md:gap-16 md:pb-32 md:pt-24">
+        <div>
+          <p className="text-xs uppercase tracking-[0.24em] text-sand">Contact</p>
+          <h1 className="mt-4 text-5xl leading-[0.98] md:text-7xl">
+            A person,
+            <br />
+            <span className="italic">not a form.</span>
+          </h1>
+          <p className="mt-6 max-w-md leading-relaxed text-sand">
+            Unsure about a fit, a colour or an order on its way? Write to {who ?? "us"}. A real person reads every message and replies as soon as we can.
+          </p>
+          <div className="mt-8 flex items-center gap-4">
+            <span className="flex size-16 shrink-0 items-end justify-center overflow-hidden rounded-full bg-champagne">
+              <Image src="/brand/mascot.webp" alt="" width={58} height={58} className="block w-[90%]" />
+            </span>
+            <span className="font-accent text-xl italic text-champagne">Photos of what you&apos;re wearing are welcome.</span>
+          </div>
+        </div>
 
-      {c.whatsapp || c.email ? (
-        <div className="mt-12 grid gap-5 sm:grid-cols-2">
-          {c.whatsapp ? (
-            <a href={whatsappLink(c.whatsapp, "Hello Astitva, ")} target="_blank" rel="noopener noreferrer" className={card}>
-              <span className="caption text-lg">The quickest way</span>
-              <span className="mt-1 block font-display text-3xl italic group-hover:text-burgundy">WhatsApp</span>
-              <span className="mt-4 block text-lg tabular-nums">{showWhatsapp(c.whatsapp)}</span>
-              <span className="mt-1 block text-sm text-espresso-soft">For fit, colours, sizes and orders. Photos welcome.</span>
-              <span className="mt-6 inline-block text-sm font-medium text-burgundy">Message us →</span>
-            </a>
-          ) : null}
-          {c.email ? (
-            <a href={`mailto:${c.email}`} className={card}>
-              <span className="caption text-lg">For anything longer</span>
-              <span className="mt-1 block font-display text-3xl italic group-hover:text-burgundy">Email</span>
-              <span className="mt-4 block break-all text-lg">{c.email}</span>
-              <span className="mt-1 block text-sm text-espresso-soft">Returns, collaborations, or a note to say hello.</span>
-              <span className="mt-6 inline-block text-sm font-medium text-burgundy">Write to us →</span>
-            </a>
-          ) : null}
-        </div>
-      ) : null}
+        <div className="flex justify-center">
+          <div className="relative w-full max-w-md -rotate-2 bg-champagne px-8 pb-9 pt-11 text-espresso shadow-[0_30px_60px_rgb(0_0_0/0.35)] motion-reduce:rotate-0 sm:px-10">
+            <span aria-hidden="true" className="absolute -top-3.5 left-1/2 h-7 w-28 -translate-x-1/2 rotate-3 bg-sand/85" />
+            <h2 className="font-accent text-4xl italic leading-none">Write to us</h2>
 
-      <section aria-label="Before you write" className="mt-16 grid gap-10 border-t border-taupe/40 pt-10 text-sm sm:grid-cols-3">
-        <div>
-          <h2 className="caption text-lg">About an order</h2>
-          <p className="mt-2 leading-relaxed text-espresso-soft">
-            Tell us your order number (it starts with AST-) and we&apos;ll find it straight away. To see where it is yourself,{" "}
-            <Link href="/orders" transitionTypes={ACROSS} className="link text-espresso">
-              find your order
-            </Link>
-            .
-          </p>
+            <div className="mt-6 grid gap-3">
+              {c.whatsapp ? (
+                <a
+                  href={whatsappLink(c.whatsapp, "Hello Astitva, ")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-13 items-center justify-center gap-2.5 rounded-full bg-burgundy px-6 text-[0.95rem] font-medium text-ivory transition-colors hover:bg-burgundy-deep"
+                >
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                    <path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z" />
+                  </svg>
+                  Message on WhatsApp
+                </a>
+              ) : null}
+              {c.email ? (
+                <a
+                  href={`mailto:${c.email}`}
+                  className="flex min-h-12 items-center justify-center break-all rounded-full border border-espresso px-6 text-center text-sm transition-colors hover:border-burgundy hover:text-burgundy"
+                >
+                  {c.email}
+                </a>
+              ) : null}
+              {c.whatsapp ? <p className="text-center text-sm tabular-nums text-espresso-soft">WhatsApp {showWhatsapp(c.whatsapp)}</p> : null}
+            </div>
+
+            <nav aria-label="Before you write" className="mt-6 border-b border-espresso/25">
+              <Link href="/orders" transitionTypes={ACROSS} className={row}>
+                Where is my order?<span aria-hidden="true">→</span>
+              </Link>
+              <Link href="/size-guide" transitionTypes={ACROSS} className={row}>
+                How will it fit?<span aria-hidden="true">→</span>
+              </Link>
+              <Link href="/faq" transitionTypes={ACROSS} className={row}>
+                Payment, delivery and returns<span aria-hidden="true">→</span>
+              </Link>
+            </nav>
+            <p className="mt-4 text-xs leading-relaxed text-espresso-soft">About an order? Tell us its number (it starts with AST-) and we&apos;ll find it straight away.</p>
+
+            <p className="mt-5 text-right font-accent text-2xl italic">— {who ?? "Astitva"}</p>
+          </div>
         </div>
-        <div>
-          <h2 className="caption text-lg">About the fit</h2>
-          <p className="mt-2 leading-relaxed text-espresso-soft">
-            Each piece lists its measurements in centimetres. The{" "}
-            <Link href="/size-guide" transitionTypes={ACROSS} className="link text-espresso">
-              size guide
-            </Link>{" "}
-            shows how to compare them with your own, or send us yours and we&apos;ll suggest a size.
-          </p>
-        </div>
-        <div>
-          <h2 className="caption text-lg">Quick answers</h2>
-          <p className="mt-2 leading-relaxed text-espresso-soft">
-            Payment, delivery, returns and more are in{" "}
-            <Link href="/faq" transitionTypes={ACROSS} className="link text-espresso">
-              questions
-            </Link>
-            .
-          </p>
-        </div>
-      </section>
+      </div>
     </div>
   );
 }
