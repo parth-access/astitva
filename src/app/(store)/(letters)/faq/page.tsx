@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { isValidElement, type ReactNode } from "react";
 import { JsonLd } from "@/components/brand/json-ld";
+import { LetterHeading, LetterSheet, lowerRoman } from "@/components/storefront/letter";
 import { faqLd, pageMeta } from "@/lib/seo";
 import { ACROSS } from "@/lib/transition-types";
 
@@ -159,23 +160,23 @@ function textOf(node: ReactNode): string {
 
 export default function FaqPage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-28 pt-12 sm:px-8 md:pt-20">
+    <LetterSheet kicker="Before you ask" aside={`${SECTIONS.reduce((n, s) => n + s.faqs.length, 0)} answers`}>
       <JsonLd data={faqLd(SECTIONS.flatMap((s) => s.faqs.map((f) => ({ question: f.q, answer: textOf(f.a).replace(/\s+/g, " ").trim() }))))} />
-      <p className="caption text-xl">Before you ask</p>
-      <h1 className="mt-2 text-5xl italic md:text-6xl">Questions</h1>
-      <nav aria-label="Topics" className="mt-8 flex flex-wrap gap-2">
-        {SECTIONS.map((s) => (
-          <a key={s.id} href={`#${s.id}`} className="rounded-full border border-taupe/50 px-4 py-1.5 text-sm transition-colors hover:border-espresso">
+      <h1 className="mt-8 text-5xl leading-none md:text-6xl">Questions</h1>
+      <nav aria-label="Topics" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        {SECTIONS.map((s, i) => (
+          <a key={s.id} href={`#${s.id}`} className="link">
+            <span className="mr-1.5 font-display italic text-burgundy">{lowerRoman(i + 1)}.</span>
             {s.title}
           </a>
         ))}
       </nav>
 
-      {SECTIONS.map((s) => (
-        <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="mt-14 scroll-mt-8">
-          <h2 id={`${s.id}-h`} className="caption text-2xl">
+      {SECTIONS.map((s, i) => (
+        <section key={s.id} aria-labelledby={s.id}>
+          <LetterHeading n={i + 1} id={s.id}>
             {s.title}
-          </h2>
+          </LetterHeading>
           <div className="mt-4 divide-y divide-taupe/40 border-y border-taupe/40">
             {s.faqs.map((f) => (
               <details key={f.q} className="group py-5">
@@ -192,9 +193,9 @@ export default function FaqPage() {
         </section>
       ))}
 
-      <p className="mt-16 text-center text-espresso-soft">
+      <p className="mt-12 border-t border-taupe/60 pt-6 text-espresso-soft">
         Didn&apos;t find it? <L href="/contact">Ask us</L>.
       </p>
-    </div>
+    </LetterSheet>
   );
 }
