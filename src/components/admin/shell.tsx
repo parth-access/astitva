@@ -1,15 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SignOutButton } from "./auth-forms";
-import { ActivityIcon, HangerIcon, HomeIcon, OrdersIcon, SettingsIcon, ShopIcon, TagIcon } from "./icons";
+import { ActivityIcon, FolderIcon, HangerIcon, HomeIcon, OrdersIcon, SettingsIcon, ShopIcon, TagIcon } from "./icons";
 import { NavLink } from "./nav-link";
 
-type Item = { href: string; label: string; short: string; icon: ReactNode; exact?: boolean; ownersOnly?: boolean; badge?: boolean };
+type Item = { href: string; label: string; short: string; icon: ReactNode; exact?: boolean; ownersOnly?: boolean; badge?: boolean; /** Left off the phone tab bar, which fits six; reached from another page there. */ wideOnly?: boolean };
 
 const ITEMS: Item[] = [
   { href: "/admin", label: "Today", short: "Today", icon: <HomeIcon />, exact: true },
   { href: "/admin/orders", label: "Orders", short: "Orders", icon: <OrdersIcon />, badge: true },
   { href: "/admin/pieces", label: "Pieces", short: "Pieces", icon: <HangerIcon /> },
+  { href: "/admin/categories", label: "Categories", short: "Categories", icon: <FolderIcon />, wideOnly: true },
   { href: "/admin/activity", label: "Activity", short: "Activity", icon: <ActivityIcon /> },
   { href: "/admin/discounts", label: "Discount codes", short: "Codes", icon: <TagIcon />, ownersOnly: true },
   { href: "/admin/settings", label: "Lookbook & settings", short: "Settings", icon: <SettingsIcon /> },
@@ -88,7 +89,7 @@ export function TopBar() {
 }
 
 export function BottomTabs({ state }: { state: NavState }) {
-  const items = ITEMS.filter((i) => !i.ownersOnly || state.owner);
+  const items = ITEMS.filter((i) => (!i.ownersOnly || state.owner) && !i.wideOnly);
   return (
     <nav
       aria-label="Admin"

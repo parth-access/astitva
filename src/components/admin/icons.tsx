@@ -37,6 +37,11 @@ export const TagIcon = () => (
     <circle cx="8.3" cy="8.3" r="1.3" />
   </Icon>
 );
+export const FolderIcon = () => (
+  <Icon>
+    <path d="M3.5 6.5a1 1 0 0 1 1-1h5l2 2.2h8a1 1 0 0 1 1 1v9.8a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" />
+  </Icon>
+);
 export const SettingsIcon = () => (
   <Icon>
     <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />

@@ -40,6 +40,10 @@ export default async function PiecesPage() {
         subtitle={`${pieces.length} ${pieces.length === 1 ? "piece" : "pieces"}, in house order.`}
         actions={
           <>
+            {/* On phones Categories isn't in the tab bar: this is the way there. */}
+            <Link href="/admin/categories" transitionTypes={FORWARD} className="btn-outline lg:hidden">
+              Categories
+            </Link>
             <Link href="/admin/pieces/photos" transitionTypes={FORWARD} className="btn-outline">
               Add photos from folders
             </Link>
