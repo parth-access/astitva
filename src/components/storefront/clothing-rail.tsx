@@ -2,11 +2,15 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, ViewTransition, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { cloudinaryUrl } from "@/lib/cloudinary-url";
+import { cloudinaryUrl, withTransformation } from "@/lib/cloudinary-url";
 import type { RailGarment } from "@/lib/rail";
 import { firstPaint } from "@/lib/first-paint";
 
-const loader = ({ src, width, quality }: { src: string; width: number; quality?: number }) => cloudinaryUrl(src, { width, quality });
+// Cut-outs keep the photo's canvas, and the garment fills more or less of it
+// depending on how close the camera was. Trimming the see-through edges first
+// makes every garment fill its place on the rail the same way.
+const loader = ({ src, width, quality }: { src: string; width: number; quality?: number }) =>
+  cloudinaryUrl(withTransformation(src, "e_trim"), { width, quality });
 const RAIL_SIZES = "(min-width: 768px) 34vw, 52vw";
 const CLOSE_SIZES = "(min-width: 768px) 50vw, 72vw";
 
