@@ -6,7 +6,8 @@
  * without the review note and goes into search and the sitemap.
  *
  * Numbers to confirm (they appear below): dispatch in 2–4 working days,
- * returns within 7 days of delivery, faults reported within 48 hours, refunds
+ * returns asked for within 48 hours of delivery (Krishna, Dec 2026), faults
+ * reported within the same 48 hours, refunds
  * sent within 5–7 working days. Each page ends with the contact details from
  * the admin's settings (policies/[slug]/page.tsx).
  */
@@ -15,14 +16,15 @@
 export const POLICY_DAYS = {
   dispatch: [2, 4],
   delivery: [3, 7],
-  returnWindow: 7,
+  /** Whole days, for search engines' return-policy field; buyers read it in hours. */
+  returnWindow: 2,
 } as const;
 
 /** The same, in words. */
 export const POLICY_TERMS = {
   dispatch: `${POLICY_DAYS.dispatch[0]}–${POLICY_DAYS.dispatch[1]} working days`,
   delivery: `${POLICY_DAYS.delivery[0]}–${POLICY_DAYS.delivery[1]} working days`,
-  returnWindow: `${POLICY_DAYS.returnWindow} days`,
+  returnWindow: `${POLICY_DAYS.returnWindow * 24} hours`,
 };
 
 /** A paragraph, or a list (rendered as bullets). */
