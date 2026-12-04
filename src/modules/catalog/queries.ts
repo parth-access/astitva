@@ -28,7 +28,7 @@ import { pickRelated } from "./related";
  * Internal fields (supplier, acquisition cost, internal ref) are never selected here.
  */
 
-import { displayName } from "@/lib/format";
+import { displayName, formatPieceNumber } from "@/lib/format";
 
 export const CATALOG_TAG = "catalog";
 
@@ -206,6 +206,61 @@ async function firstImages(productIds: string[]) {
     .where(inArray(productImages.productId, productIds))
     .orderBy(productImages.productId, asc(productImages.sortOrder));
   return new Map(rows.map((r) => [r.productId, { url: r.url, alt: r.alt }]));
+}
+
+export type FitPiece = {
+  slug: string;
+  /** "Nº 03 The Good Mood Club", or the plain name for an unnumbered style. */
+  title: string;
+  imageUrl: string | null;
+  imageAlt: string;
+  /** Each size on sale with its garment bust, waist and hip (cm), where measured. */
+  sizes: { size: string | null; bust?: number; waist?: number; hip?: number }[];
+};
+
+/**
+ * The size guide's pieces: every style on sale, its sizes in order and what
+ * each size measures. Measurements belong to a size; every colour of it shares them.
+ */
+export async function listFitPieces(): Promise<FitPiece[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(CATALOG_TAG);
+
+  const rows = await db
+    .select({
+      id: products.id,
+      slug: products.slug,
+      name: products.name,
+      pieceNumber: products.pieceNumber,
+      pieceName: products.pieceName,
+      size: productVariants.size,
+      measurements: productVariants.measurements,
+    })
+    .from(products)
+    .innerJoin(productVariants, and(eq(productVariants.productId, products.id), eq(productVariants.isActive, true)))
+    .where(eq(products.status, "active"))
+    .orderBy(sql`${products.pieceNumber} asc nulls last`, asc(products.name));
+
+  const images = await firstImages([...new Set(rows.map((r) => r.id))]);
+  const pieces = new Map<string, FitPiece>();
+  for (const r of rows) {
+    let p = pieces.get(r.id);
+    if (!p) {
+      const name = displayName(r.pieceName);
+      const title = r.pieceNumber && name ? `${formatPieceNumber(r.pieceNumber)} ${name}` : r.name;
+      p = { slug: r.slug, title, imageUrl: images.get(r.id)?.url ?? null, imageAlt: images.get(r.id)?.alt || r.name, sizes: [] };
+      pieces.set(r.id, p);
+    }
+    let s = p.sizes.find((x) => x.size === r.size);
+    if (!s) p.sizes.push((s = { size: r.size }));
+    const m = r.measurements;
+    s.bust ??= m?.bustCm;
+    s.waist ??= m?.waistCm;
+    s.hip ??= m?.hipCm;
+  }
+  for (const p of pieces.values()) p.sizes.sort((a, b) => compareSizes(a.size, b.size));
+  return [...pieces.values()];
 }
 
 /**

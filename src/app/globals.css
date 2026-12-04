@@ -996,6 +996,84 @@ dialog.sheet::backdrop {
   }
 }
 
+/* The size guide's tapes (components/storefront/fit-finder.tsx): pattern
+   paper behind, a tailor's tape with a tick per centimetre (--span of them),
+   and the range input laid over it with a burgundy line for its thumb. */
+.tape-paper {
+  background-color: var(--color-ivory);
+  background-image:
+    linear-gradient(rgb(163 146 130 / 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(163 146 130 / 0.2) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.tape {
+  position: relative;
+  height: 5.5rem;
+  border-radius: 3px;
+  background-color: var(--color-sand);
+  background-image:
+    repeating-linear-gradient(to right, var(--color-espresso) 0 1px, transparent 1px calc(100% / var(--span))),
+    repeating-linear-gradient(to right, var(--color-espresso) 0 1px, transparent 1px calc(500% / var(--span))),
+    repeating-linear-gradient(to right, var(--color-espresso) 0 1px, transparent 1px calc(1000% / var(--span)));
+  background-size: calc(100% + 1px) 0.7rem, calc(100% + 1px) 1.3rem, calc(100% + 1px) 2rem;
+  background-repeat: no-repeat;
+}
+.tape-label {
+  position: absolute;
+  top: 2.3rem;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.tape-label:first-of-type {
+  transform: none;
+  padding-left: 3px;
+}
+.tape-label:last-of-type {
+  transform: translateX(-100%);
+  padding-right: 3px;
+}
+.tape-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: grab;
+}
+.tape-range:focus-visible {
+  outline: 2px solid var(--color-burgundy);
+  outline-offset: 4px;
+}
+.tape-range::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+.tape-range::-moz-range-track {
+  height: 100%;
+  background: transparent;
+}
+.tape-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 4px;
+  height: 5.5rem;
+  border-radius: 2px;
+  background: var(--color-burgundy);
+  box-shadow: 0 0 0 6px rgb(106 29 43 / 0.15);
+}
+.tape-range::-moz-range-thumb {
+  width: 4px;
+  height: 5.5rem;
+  border: 0;
+  border-radius: 2px;
+  background: var(--color-burgundy);
+  box-shadow: 0 0 0 6px rgb(106 29 43 / 0.15);
+}
+
 /* The clothing rail (components/storefront/clothing-rail.tsx). Positions
    are in the stage's own width (cqw), set inline per garment. */
 .rail-stage {
