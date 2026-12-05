@@ -149,10 +149,10 @@ export function FitFinder({ pieces, whatsapp }: { pieces: FitPiece[]; whatsapp: 
             </p>
           ) : (
             measured.map((p) => (
-              <article key={p.slug} className="flex flex-wrap items-center gap-6 border border-taupe/50 bg-paper p-5 sm:gap-8 sm:p-6">
-                <Link href={`/pieces/${p.slug}`} className="shrink-0">
+              <article key={p.slug} className="group flex flex-wrap items-center gap-6 border border-taupe/50 bg-paper p-5 transition-colors hover:border-taupe sm:gap-8 sm:p-6">
+                <Link href={`/pieces/${p.slug}`} className="shrink-0 overflow-hidden rounded-t-full">
                   {p.imageUrl ? (
-                    <Image src={p.imageUrl} alt={p.imageAlt} loader={loader} width={112} height={140} sizes="112px" className="aspect-[4/5] w-24 rounded-t-full bg-sand object-cover sm:w-28" />
+                    <Image src={p.imageUrl} alt={p.imageAlt} loader={loader} width={112} height={140} sizes="112px" className="aspect-[4/5] w-24 rounded-t-full bg-sand object-cover transition-transform duration-500 ease-[var(--ease-unhurried)] group-hover:scale-[1.04] sm:w-28" />
                   ) : (
                     <span className="block aspect-[4/5] w-24 rounded-t-full bg-sand sm:w-28" />
                   )}
@@ -172,17 +172,17 @@ export function FitFinder({ pieces, whatsapp }: { pieces: FitPiece[]; whatsapp: 
                             <span className="font-medium">{s.size ?? "One size"}</span>
                             <span className="text-espresso-soft"> · {s.fit.rooms.map((r) => `${r.label} ${formatRoom(r.room)}`).join(" · ")}</span>
                           </span>
-                          <span className={`font-accent text-2xl italic ${s.fit.band === 0 ? "text-burgundy" : "text-olive"}`}>{band.name}</span>
+                          <span key={band.name} className={`swap-in font-accent text-2xl italic ${s.fit.band === 0 ? "text-burgundy" : "text-olive"}`}>{band.name}</span>
                         </div>
                         <div className="grid grid-cols-4 gap-1" aria-hidden="true">
                           {FIT_BANDS.map((b, i) => (
                             <span key={b.name} className="grid gap-1.5">
-                              <span className={`h-2 rounded-sm ${i !== s.fit.band ? "bg-taupe/35" : i === 0 ? "bg-burgundy" : "bg-olive"}`} />
-                              <span className={`text-xs ${i === s.fit.band ? "font-semibold" : "text-espresso-soft"}`}>{b.name}</span>
+                              <span className={`h-2 rounded-sm transition-colors duration-300 ${i !== s.fit.band ? "bg-taupe/35" : i === 0 ? "bg-burgundy" : "bg-olive"}`} />
+                              <span className={`text-xs transition-colors duration-300 ${i === s.fit.band ? "font-semibold" : "text-espresso-soft"}`}>{b.name}</span>
                             </span>
                           ))}
                         </div>
-                        <p className="text-sm text-espresso-soft">{band.note}</p>
+                        <p key={band.note} className="swap-in text-sm text-espresso-soft">{band.note}</p>
                       </div>
                     );
                   })}
@@ -198,7 +198,7 @@ export function FitFinder({ pieces, whatsapp }: { pieces: FitPiece[]; whatsapp: 
                   <span className="font-display text-xl">Not measured yet</span>
                   <span className="ml-2 text-sm text-espresso-soft">{unmeasured.length} pieces · ask and we&apos;ll measure one for you</span>
                 </span>
-                <span aria-hidden="true" className="text-2xl leading-none text-espresso-soft transition-transform group-open:rotate-45">
+                <span aria-hidden="true" className="text-2xl leading-none text-espresso-soft transition-transform duration-300 group-open:rotate-45">
                   +
                 </span>
               </summary>

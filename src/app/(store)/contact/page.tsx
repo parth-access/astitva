@@ -18,7 +18,7 @@ function showWhatsapp(n: string) {
   return n.length === 12 && n.startsWith("91") ? formatMobile(n.slice(2)) : `+${n}`;
 }
 
-const row = "flex min-h-12 items-center justify-between gap-4 border-t border-espresso/25 py-3 text-sm transition-colors hover:text-burgundy";
+const row = "group flex min-h-12 items-center justify-between gap-4 border-t border-espresso/25 py-3 text-sm transition-colors hover:text-burgundy";
 
 /**
  * The contact page's signature: a note card on a dark desk, WhatsApp first.
@@ -80,13 +80,13 @@ export default async function ContactPage() {
 
             <nav aria-label="Before you write" className="mt-6 border-b border-espresso/25">
               <Link href="/orders" transitionTypes={ACROSS} className={row}>
-                Where is my order?<span aria-hidden="true">→</span>
+                Where is my order?<span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
               </Link>
               <Link href="/size-guide" transitionTypes={ACROSS} className={row}>
-                How will it fit?<span aria-hidden="true">→</span>
+                How will it fit?<span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
               </Link>
               <Link href="/faq" transitionTypes={ACROSS} className={row}>
-                Payment, delivery and returns<span aria-hidden="true">→</span>
+                Payment, delivery and returns<span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
               </Link>
             </nav>
             <p className="mt-4 text-xs leading-relaxed text-espresso-soft">About an order? Tell us its number (it starts with AST-) and we&apos;ll find it straight away.</p>

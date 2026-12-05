@@ -863,6 +863,45 @@ html[data-intro] .intro.is-skipped {
   background-size: 100% 1px;
 }
 
+/* Small answers to the hand, everywhere: colours ease instead of snapping,
+   buttons give a little when pressed, fields warm when focused, folded
+   text fades open. Nothing rises. The reduced-motion block stops it all. */
+@layer base {
+  a,
+  button,
+  summary,
+  label,
+  [role="button"] {
+    transition-property: color, background-color, border-color, text-decoration-color, opacity, box-shadow, scale;
+    transition-duration: 180ms;
+    transition-timing-function: var(--ease-unhurried);
+  }
+  input,
+  select,
+  textarea {
+    transition-property: border-color, background-color, box-shadow;
+    transition-duration: 180ms;
+    transition-timing-function: var(--ease-unhurried);
+  }
+  button:not(:disabled, [aria-disabled="true"], .btn-primary, .btn-outline):active,
+  a.rounded-full:active {
+    scale: 0.97;
+  }
+}
+details::details-content {
+  opacity: 0;
+  transition:
+    opacity 280ms var(--ease-unhurried),
+    content-visibility 280ms allow-discrete;
+}
+details[open]::details-content {
+  opacity: 1;
+}
+/* Text that changes in place (a fit verdict, say) fades in anew when keyed. */
+.swap-in {
+  animation: fade-in 260ms var(--ease-unhurried) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sketch-wash path,
   .swatch-option,
@@ -871,7 +910,8 @@ html[data-intro] .intro.is-skipped {
   .link-draw {
     transition: none;
   }
-  .fade-in {
+  .fade-in,
+  .swap-in {
     animation: none;
   }
 }
@@ -1045,6 +1085,18 @@ dialog.sheet::backdrop {
   background: transparent;
   cursor: grab;
 }
+.tape-range:active {
+  cursor: grabbing;
+}
+/* The line glows wider while it's held or hovered. */
+.tape-range:hover::-webkit-slider-thumb,
+.tape-range:active::-webkit-slider-thumb {
+  box-shadow: 0 0 0 10px rgb(106 29 43 / 0.2);
+}
+.tape-range:hover::-moz-range-thumb,
+.tape-range:active::-moz-range-thumb {
+  box-shadow: 0 0 0 10px rgb(106 29 43 / 0.2);
+}
 .tape-range:focus-visible {
   outline: 2px solid var(--color-burgundy);
   outline-offset: 4px;
@@ -1064,6 +1116,7 @@ dialog.sheet::backdrop {
   border-radius: 2px;
   background: var(--color-burgundy);
   box-shadow: 0 0 0 6px rgb(106 29 43 / 0.15);
+  transition: box-shadow 200ms var(--ease-unhurried);
 }
 .tape-range::-moz-range-thumb {
   width: 4px;
@@ -1072,6 +1125,7 @@ dialog.sheet::backdrop {
   border-radius: 2px;
   background: var(--color-burgundy);
   box-shadow: 0 0 0 6px rgb(106 29 43 / 0.15);
+  transition: box-shadow 200ms var(--ease-unhurried);
 }
 
 /* The clothing rail (components/storefront/clothing-rail.tsx). Positions

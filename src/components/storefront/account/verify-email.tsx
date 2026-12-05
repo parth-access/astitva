@@ -14,7 +14,7 @@ export function VerifyNotice() {
     <Link
       href="/account/details#verify"
       transitionTypes={ACROSS}
-      className="flex items-center gap-3 rounded-2xl border border-burgundy/30 bg-champagne px-4 py-3 text-sm transition-colors hover:border-burgundy"
+      className="group flex items-center gap-3 rounded-2xl border border-burgundy/30 bg-champagne px-4 py-3 text-sm transition-colors hover:border-burgundy"
     >
       <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-burgundy text-xs font-semibold text-ivory">
         !
@@ -22,7 +22,7 @@ export function VerifyNotice() {
       <span className="flex-1">
         <span className="font-medium">Needs attention:</span> verify your email, so your orders and receipts find you.
       </span>
-      <span aria-hidden="true">→</span>
+      <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
     </Link>
   );
 }

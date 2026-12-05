@@ -45,6 +45,9 @@ export function LetterHeading({ n, id, children }: { n: number; id: string; chil
       <a href={`#${id}`} className="hover:text-burgundy">
         <span className="mr-2 italic text-burgundy">{lowerRoman(n)}.</span>
         {children}
+        <span aria-hidden="true" className="ml-2 text-taupe opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+          §
+        </span>
       </a>
     </h2>
   );
