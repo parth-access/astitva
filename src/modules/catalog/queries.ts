@@ -169,7 +169,7 @@ async function coloursOf(productIds: string[]): Promise<Map<string, PieceColour[
       })
       .from(productVariants)
       .where(and(inArray(productVariants.productId, productIds), eq(productVariants.isActive, true)))
-      .orderBy(asc(productVariants.createdAt)),
+      .orderBy(asc(productVariants.createdAt), asc(productVariants.id)),
     db
       .select({ productId: productImages.productId, color: productImages.color, url: productImages.url, alt: productImages.altText })
       .from(productImages)
@@ -190,6 +190,13 @@ async function coloursOf(productIds: string[]): Promise<Map<string, PieceColour[
     c.available += Math.max(0, v.onHand);
     c.hex ??= v.hex;
     out.set(v.productId, list);
+  }
+  for (const [productId, list] of out) {
+    const rank = colourOrder(
+      variants.filter((v) => v.productId === productId),
+      images.filter((i) => i.productId === productId),
+    );
+    list.sort((a, b) => rank(a.name) - rank(b.name));
   }
   return out;
 }
@@ -349,7 +356,7 @@ export async function getProductBySlug(slug: string) {
       })
       .from(productVariants)
       .where(and(eq(productVariants.productId, product.id), eq(productVariants.isActive, true)))
-      .orderBy(asc(productVariants.createdAt)),
+      .orderBy(asc(productVariants.createdAt), asc(productVariants.id)),
     db
       .select({
         url: productImages.url,
@@ -368,14 +375,15 @@ export async function getProductBySlug(slug: string) {
       .from(railPhotos)
       .where(and(eq(railPhotos.productId, product.id), isNotNull(railPhotos.url))),
   ]);
+  const rank = colourOrder(variants, images);
 
   return {
     ...product,
     pieceName: displayName(product.pieceName),
-    // Colour order is the order they were added; sizes within a colour run small to large.
+    // Colours in the one order every page uses (colourOrder); sizes within a colour run small to large.
     variants: variants
       .map((v, i) => ({ v, i }))
-      .sort((a, b) => colourRank(variants, a.v.color) - colourRank(variants, b.v.color) || compareSizes(a.v.size, b.v.size) || a.i - b.i)
+      .sort((a, b) => rank(a.v.color) - rank(b.v.color) || compareSizes(a.v.size, b.v.size) || a.i - b.i)
       .map(({ v }) => v)
       .map((v) => ({ ...v, measurements: (v.measurements ?? null) as Measurements | null })),
     images,
@@ -383,8 +391,20 @@ export async function getProductBySlug(slug: string) {
   };
 }
 
-function colourRank(variants: { color: string | null }[], color: string | null) {
-  return variants.findIndex((v) => v.color === color);
+/**
+ * The order a piece's colours show in, the same on every page (the home page,
+ * the shop, the piece page and its rail): the order of each colour's first
+ * photo as Krishna arranged them, then colours without a photo in the order
+ * they were added. `variants` come oldest first (ties broken by id), so the
+ * order never shuffles between pages.
+ */
+function colourOrder(variants: { color: string | null }[], images: { color: string | null }[]) {
+  const photo = (c: string | null) => images.findIndex((i) => i.color !== null && i.color === c);
+  const added = (c: string | null) => variants.findIndex((v) => v.color === c);
+  return (c: string | null) => {
+    const p = photo(c);
+    return p >= 0 ? p : images.length + added(c);
+  };
 }
 
 /** Neighbouring pieces in the house sequence, for "previous / next piece". */
