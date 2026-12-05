@@ -15,7 +15,8 @@ const LINK = /\[([^\]\n]+)\]\(([^)\s]+)\)/g;
 
 /** Only our own pages, https and email: a link can't run script or go somewhere odd. */
 export function safeHref(href: string): string | null {
-  if (/^\/(?!\/)[^\s]*$/.test(href)) return href;
+  // A backslash counts as a slash in browsers: "/\evil.example" would leave the site.
+  if (/^\/(?![/\\])[^\s\\]*$/.test(href)) return href;
   if (/^mailto:[^\s@]+@[^\s@]+$/.test(href)) return href;
   try {
     const url = new URL(href);

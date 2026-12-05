@@ -12,6 +12,8 @@ describe("rich text", () => {
   it("never links to script or other schemes", () => {
     expect(safeHref("javascript:alert(1)")).toBeNull();
     expect(safeHref("//evil.example")).toBeNull();
+    expect(safeHref("/\\evil.example")).toBeNull();
+    expect(safeHref("/size-guide#fit")).toBe("/size-guide#fit");
     expect(safeHref("http://plain.example")).toBeNull();
     expect(parseRichText("[x](javascript:alert(1))")[0]).toEqual({ kind: "p", parts: [{ text: "[x](javascript:alert(1)" }, { text: ")" }] });
   });

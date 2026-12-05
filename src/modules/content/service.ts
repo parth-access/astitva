@@ -2,14 +2,9 @@ import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db, Tx } from "@/db/create";
 import { auditLogs, faqEntries, policyTexts } from "@/db/schema";
-import { FAQ_DEFAULT } from "@/content/faq";
 import type { FieldErrors } from "@/modules/catalog-admin/input";
 
-/*
- * Krishna's edits to the FAQ and the policies. The FAQ starts as the answers
- * in content/faq.ts; the admin copies them in the first time it's opened, so
- * every question has an id to edit by.
- */
+/** Krishna's edits to the FAQ and the policies. */
 
 const words = (label: string, max: number) =>
   z.preprocess(
@@ -65,19 +60,7 @@ export function parsePolicyForm(form: FormData): { ok: true; data: PolicyInput }
   return { ok: false, errors };
 }
 
-/** Copy the first answers in, once, so they can be edited one by one. */
-export async function ensureFaq(db: Db) {
-  await db.transaction(async (tx) => {
-    // One copy even if two admins open the page at once.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('faq_entries_seed'))`);
-    const [any] = await tx.select({ id: faqEntries.id }).from(faqEntries).limit(1);
-    if (any) return;
-    await tx.insert(faqEntries).values(FAQ_DEFAULT.map((e, i) => ({ ...e, position: (i + 1) * 10 })));
-  });
-}
-
 export async function listFaqForAdmin(db: Db) {
-  await ensureFaq(db);
   return db.select().from(faqEntries).orderBy(asc(faqEntries.position));
 }
 
@@ -86,12 +69,13 @@ async function log(tx: Tx, actorId: string, action: string, resourceId: string, 
 }
 
 /** A new question goes last in its topic (or last of all, for a new topic). */
-export async function saveFaq(db: Db, id: string | null, input: FaqInput, actorId: string) {
-  await db.transaction(async (tx) => {
+/** False when the question being edited has been removed meanwhile. */
+export async function saveFaq(db: Db, id: string | null, input: FaqInput, actorId: string): Promise<boolean> {
+  return db.transaction(async (tx) => {
     if (id) {
-      await tx.update(faqEntries).set(input).where(eq(faqEntries.id, id));
-      await log(tx, actorId, "faq.updated", id, { question: input.question });
-      return;
+      const [row] = await tx.update(faqEntries).set(input).where(eq(faqEntries.id, id)).returning({ id: faqEntries.id });
+      if (row) await log(tx, actorId, "faq.updated", id, { question: input.question });
+      return Boolean(row);
     }
     const [lastInTopic] = await tx
       .select({ position: faqEntries.position })
@@ -110,6 +94,7 @@ export async function saveFaq(db: Db, id: string | null, input: FaqInput, actorI
     }
     const [row] = await tx.insert(faqEntries).values({ ...input, position }).returning({ id: faqEntries.id });
     await log(tx, actorId, "faq.added", row!.id, { question: input.question });
+    return true;
   });
 }
 

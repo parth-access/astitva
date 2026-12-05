@@ -58,10 +58,12 @@ describe("structured data", () => {
   });
 
   it("states delivery and returns on each offer, free delivery only where the piece reaches it", () => {
-    const terms = { shippingFlatMinor: 9_900, freeShippingFromMinor: 349_950, handlingDays: [2, 4], transitDays: [3, 7], returnDays: 7, freeReturns: null } as const;
+    const terms = { shippingFlatMinor: 9_900, freeShippingFromMinor: 349_950, handlingDays: [2, 4], transitDays: [3, 7], returnDays: 7, freeReturns: null, packagingMinor: 0 } as const;
     const [sage, ink] = (productLd({ ...neem, terms }) as any).hasVariant;
     expect(sage.offers.shippingDetails.shippingRate).toEqual({ "@type": "MonetaryAmount", value: "99.00", currency: "INR" });
     expect(ink.offers.shippingDetails.shippingRate.value).toBe("0.00");
+    const packed = (productLd({ ...neem, terms: { ...terms, packagingMinor: 3_000 } }) as any).hasVariant;
+    expect(packed[1].offers.shippingDetails.shippingRate.value).toBe("30.00");
     expect(sage.offers.shippingDetails.deliveryTime.handlingTime).toMatchObject({ minValue: 2, maxValue: 4, unitCode: "DAY" });
     expect(sage.offers.hasMerchantReturnPolicy).toMatchObject({ applicableCountry: "IN", merchantReturnDays: 7 });
     // Return fees only once the returns policy is final.
@@ -145,5 +147,17 @@ describe("brand, FAQ and category data", () => {
     for (const [k, v] of Object.entries({ note: "", supportWhatsapp: "93155 24561", shippingFlatMinor: "0", profileLinks: "" })) f.append(k, v);
     const parsed = parseSettingsForm(f);
     expect(parsed.ok && parsed.data.supportWhatsapp).toBe("919315524561");
+  });
+
+  it("takes the shipping origin's pincode and state together or not at all", () => {
+    const form = (extra: Record<string, string>) => {
+      const f = new FormData();
+      for (const [k, v] of Object.entries({ note: "", supportWhatsapp: "", shippingFlatMinor: "150", profileLinks: "", ...extra })) f.append(k, v);
+      return parseSettingsForm(f);
+    };
+    expect(form({ originPincode: "302017", originState: "" })).toEqual({ ok: false, errors: { originState: "Fill in both the pincode and the state, or leave both blank." } });
+    expect(form({ originPincode: "", originState: "Rajasthan" })).toMatchObject({ ok: false, errors: { originPincode: expect.any(String) } });
+    expect(form({ originPincode: "302017", originState: "Rajasthan" }).ok).toBe(true);
+    expect(form({}).ok).toBe(true);
   });
 });

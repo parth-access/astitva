@@ -154,6 +154,8 @@ export type LdPiece = {
   terms?: {
     shippingFlatMinor: number;
     freeShippingFromMinor: number | null;
+    /** Charged on every order, free delivery or not. */
+    packagingMinor: number;
     handlingDays: readonly [number, number];
     transitDays: readonly [number, number];
     returnDays: number;
@@ -214,7 +216,7 @@ export function productLd(p: LdPiece): Ld {
             // This piece alone: free when it reaches the free-delivery amount by itself.
             shippingRate: {
               "@type": "MonetaryAmount",
-              value: price(t.freeShippingFromMinor !== null && v.priceMinor >= t.freeShippingFromMinor ? 0 : t.shippingFlatMinor),
+              value: price((t.freeShippingFromMinor !== null && v.priceMinor >= t.freeShippingFromMinor ? 0 : t.shippingFlatMinor) + t.packagingMinor),
               currency: "INR",
             },
             shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },

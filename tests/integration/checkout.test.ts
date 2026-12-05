@@ -69,6 +69,33 @@ describe.skipIf(!hasDb)("bag and checkout", () => {
     await expect(addToBag(db, bag.id, draft.id)).rejects.toMatchObject({ code: "unavailable" });
   });
 
+  it("charges delivery by distance and packaging on every order, and saves both on the order", async () => {
+    // Parcels leave Sonipat (131…, Haryana): the buyer in buyer() is in the same city.
+    await settings({
+      shippingFlatMinor: 15_000,
+      shippingLocalMinor: 6_000,
+      shippingStateMinor: 9_000,
+      originPincode: "131029",
+      originState: "Haryana",
+      freeShippingThresholdMinor: 500_000,
+      packagingMinor: 3_000,
+    });
+    const v = await createVariant(db, { onHand: 10, priceMinor: 100_000 });
+
+    const near = await placeOrder(db, await bagWith(v.id), buyer());
+    const [local] = await db.select().from(orders).where(eq(orders.id, near.orderId));
+    expect(local).toMatchObject({ subtotalMinor: 100_000, shippingMinor: 6_000, packagingMinor: 3_000, totalMinor: 109_000 });
+
+    const far = buyer({ email: "far@example.com" });
+    far.address = { ...far.address, city: "Pune", state: "Maharashtra", pincode: "411001" };
+    const away = await placeOrder(db, await bagWith(v.id), far);
+    expect((await db.select().from(orders).where(eq(orders.id, away.orderId)))[0]).toMatchObject({ shippingMinor: 15_000, packagingMinor: 3_000, totalMinor: 118_000 });
+
+    // Free delivery doesn't waive packaging.
+    const big = await placeOrder(db, await bagWith(v.id, 5), buyer({ email: "big@example.com" }));
+    expect((await db.select().from(orders).where(eq(orders.id, big.orderId)))[0]).toMatchObject({ shippingMinor: 0, packagingMinor: 3_000, totalMinor: 503_000 });
+  });
+
   it("places an order: prices from the database, stock held, bag kept until it's paid", async () => {
     await settings({ shippingFlatMinor: 9_900, freeShippingThresholdMinor: 1_000_000 });
     const v = await createVariant(db, { onHand: 3, priceMinor: 349_900 });

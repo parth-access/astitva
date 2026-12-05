@@ -17,6 +17,6 @@ export async function GET() {
   const details = await Promise.all(cards.map((c) => getProductBySlug(c.slug)));
   const pieces = details.flatMap((p) => (p && p.variants.length > 0 ? [{ ...p, category: categories.find((c) => c.slug === p.categorySlug)?.name ?? null }] : []));
   const available = await getAvailability(db, pieces.flatMap((p) => p.variants.map((v) => v.id)));
-  const body = productFeed(pieces, { available, shippingFlatMinor: settings.shippingFlatMinor, freeShippingThresholdMinor: settings.freeShippingThresholdMinor });
+  const body = productFeed(pieces, { available, shippingFlatMinor: settings.shippingFlatMinor, freeShippingThresholdMinor: settings.freeShippingThresholdMinor, packagingMinor: settings.packagingMinor });
   return new Response(body, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "no-store" } });
 }

@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { deleteFaqAction, moveFaqAction, saveFaqAction, type ContentFormState } from "@/app/admin/(panel)/content/actions";
-import { Field, Notice, SubmitButton, TextArea } from "./ui";
+import { Field, FormError, Notice, SubmitButton, TextArea } from "./ui";
 
 export type FaqRow = { id: string; topic: string; question: string; answer: string };
 
@@ -12,6 +12,7 @@ function FaqFields({ row, topics, state, listId }: { row?: FaqRow; topics: strin
   const v = (k: keyof FaqRow) => state.values?.[k] ?? row?.[k] ?? "";
   return (
     <>
+      <FormError message={state.errors.form ?? null} />
       {row ? <input type="hidden" name="id" value={row.id} /> : null}
       <Field label="Topic" name="topic" list={listId} defaultValue={v("topic")} maxLength={60} required error={state.errors.topic} />
       <datalist id={listId}>

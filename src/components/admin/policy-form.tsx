@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { resetPolicyAction, savePolicyAction, type ContentFormState } from "@/app/admin/(panel)/content/actions";
-import type { PolicyText } from "@/content/policies";
+import { POLICY_TERMS, type PolicyText } from "@/content/policies";
 import { Card, Field, FormError, Notice, saveBarClass, SubmitButton, TextArea } from "./ui";
 
 const empty: ContentFormState = { errors: {} };
@@ -30,6 +30,12 @@ export function PolicyForm({ policy }: { policy: PolicyText }) {
       <input type="hidden" name="slug" value={policy.slug} />
       {count ? <FormError message={state.errors.form ?? `Please check ${count === 1 ? "the field" : `the ${count} fields`} marked below.`} /> : null}
       {state.done ? <Notice>{state.done}</Notice> : null}
+
+      <p className="rounded-lg border-l-4 border-gold bg-champagne/50 px-4 py-2.5 text-sm">
+        Keep these numbers as they are here: returns within {POLICY_TERMS.returnWindow} of delivery, dispatch within {POLICY_TERMS.dispatch}, delivery in{" "}
+        {POLICY_TERMS.delivery}. Piece pages, order pages and Google show them too, from the site&apos;s code, so changing them here alone would make the
+        shop promise two different things. Ask for them to be changed everywhere at once.
+      </p>
 
       <Card title="Opening" intro="A short first paragraph (under 160 characters) is set large, like the start of a letter.">
         <TextArea label="Opening words" name="intro" rows={4} defaultValue={state.values?.intro ?? policy.intro} error={state.errors.intro} />

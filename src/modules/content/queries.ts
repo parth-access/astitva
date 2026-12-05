@@ -3,22 +3,22 @@ import { cacheLife, cacheTag } from "next/cache";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { faqEntries, policyTexts } from "@/db/schema";
-import { FAQ_DEFAULT, type FaqEntry } from "@/content/faq";
 import { getPolicy, policyDefault, type PolicyText } from "@/content/policies";
 
 /** Tag for the FAQ and the policies Krishna edits: saving them refreshes those pages. */
 export const CONTENT_TAG = "content";
 
-/** The FAQ in order: Krishna's, or the first answers until she edits them. */
+export type FaqEntry = { topic: string; question: string; answer: string };
+
+/** The FAQ in order, as Krishna keeps it (migration 0028 put the first answers in). */
 export async function getFaq(): Promise<FaqEntry[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(CONTENT_TAG);
-  const rows = await db
+  return db
     .select({ topic: faqEntries.topic, question: faqEntries.question, answer: faqEntries.answer })
     .from(faqEntries)
     .orderBy(asc(faqEntries.position));
-  return rows.length ? rows : FAQ_DEFAULT;
 }
 
 /** A policy as the site shows it: Krishna's wording if she has saved one, else the file's. */

@@ -66,7 +66,14 @@ export function parseSettingsForm(form: FormData): { ok: true; data: SettingsInp
   const values = formValues(form);
   const picks = Array.from({ length: CONTENTS_PLACES }, (_, i) => values[`contentsPick${i}`] ?? "").filter(Boolean);
   const parsed = settingsSchema.safeParse({ ...values, orderingOpen: values.orderingOpen === "on", contentsPicks: picks });
-  if (parsed.success) return { ok: true, data: parsed.data };
+  if (parsed.success) {
+    // Zones need both: a pincode without its state would quietly charge everyone the India rate.
+    const { originPincode, originState } = parsed.data;
+    if (!originPincode !== !originState) {
+      return { ok: false, errors: { [originPincode ? "originState" : "originPincode"]: "Fill in both the pincode and the state, or leave both blank." } };
+    }
+    return { ok: true, data: parsed.data };
+  }
   const errors: FieldErrors = {};
   // By field: a bad profile link reports on the links box, not its line.
   for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? "form")] ??= issue.message;

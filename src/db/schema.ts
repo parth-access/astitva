@@ -574,9 +574,8 @@ export const storeSettings = pgTable(
 ).enableRLS();
 
 /**
- * The FAQ as Krishna edits it in the admin. Empty: the page shows the answers
- * written in src/content/faq.ts, and the first edit copies them in here.
- * Answers use the small markup in lib/rich-text.ts.
+ * The FAQ as Krishna edits it in the admin; migration 0028 put the first
+ * answers in. Answers use the small markup in lib/rich-text.ts.
  */
 export const faqEntries = pgTable(
   "faq_entries",

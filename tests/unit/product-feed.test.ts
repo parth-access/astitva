@@ -20,7 +20,7 @@ const piece: FeedPiece = {
     { id: "b", sku: "AST-05-WHITE-M", size: null, color: "White", priceMinor: 120_000, compareAtMinor: null, condition: "like_new" },
   ],
 };
-const settings = { available: new Map([["a", 2], ["b", 0]]), shippingFlatMinor: 10_000, freeShippingThresholdMinor: 100_000 };
+const settings = { available: new Map([["a", 2], ["b", 0]]), shippingFlatMinor: 10_000, freeShippingThresholdMinor: 100_000, packagingMinor: 0 };
 const items = (xml: string) => xml.split("<item>").slice(1);
 
 describe("product feed", () => {
@@ -52,6 +52,9 @@ describe("product feed", () => {
     expect(white).toMatch(/<g:country>IN<\/g:country>\s*<g:price>0\.00 INR<\/g:price>/);
     const free = items(productFeed([piece], { ...settings, shippingFlatMinor: 0, freeShippingThresholdMinor: null }))[0];
     expect(free).toMatch(/<g:country>IN<\/g:country>\s*<g:price>0\.00 INR<\/g:price>/);
+    // Packaging is charged on every order, free delivery or not.
+    const packed = items(productFeed([piece], { ...settings, packagingMinor: 3_000 }));
+    expect(packed[1]).toMatch(/<g:price>30\.00 INR<\/g:price>/);
   });
 
   it("shows the colour's photo first, then the ones for every colour", () => {

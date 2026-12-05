@@ -260,6 +260,7 @@ async function PieceView({ params }: Pick<PageProps<"/pieces/[slug]">, "params">
             terms: {
               shippingFlatMinor: checkout.shippingFlatMinor,
               freeShippingFromMinor: checkout.freeShippingThresholdMinor,
+              packagingMinor: checkout.packagingMinor,
               handlingDays: POLICY_DAYS.dispatch,
               transitDays: POLICY_DAYS.delivery,
               returnDays: POLICY_DAYS.returnWindow,

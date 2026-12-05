@@ -27,7 +27,10 @@ export async function saveFaqAction(_prev: ContentFormState, form: FormData): Pr
   const id = raw && uuid.safeParse(raw).success ? raw : null;
   const parsed = parseFaqForm(form);
   if (!parsed.ok) return { errors: parsed.errors, values: values(form) };
-  await saveFaq(db, id, parsed.data, user.id);
+  if (!(await saveFaq(db, id, parsed.data, user.id))) {
+    changed();
+    return { errors: { form: "That question has been removed meanwhile. Add it again below if you still want it." }, values: values(form) };
+  }
   changed();
   return { errors: {}, done: id ? "Saved. The FAQ shows it now." : "Added. It's on the FAQ now." };
 }

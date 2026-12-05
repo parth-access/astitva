@@ -43,6 +43,8 @@ export type FeedSettings = {
   available: Map<string, number>;
   shippingFlatMinor: Paise;
   freeShippingThresholdMinor: Paise | null;
+  /** Charged on every order, free delivery or not, so it's part of what delivery costs here. */
+  packagingMinor: Paise;
 };
 
 /** Text for XML: escaped, with the control characters XML can't hold removed. */
@@ -110,7 +112,7 @@ function item(piece: FeedPiece, v: FeedPiece["variants"][number], settings: Feed
     field("material", piece.material),
     "      <g:shipping>\n",
     "        <g:country>IN</g:country>\n",
-    `        <g:price>${money(free ? 0 : settings.shippingFlatMinor)}</g:price>\n`,
+    `        <g:price>${money((free ? 0 : settings.shippingFlatMinor) + settings.packagingMinor)}</g:price>\n`,
     "      </g:shipping>\n",
     "    </item>\n",
   ].join("");
