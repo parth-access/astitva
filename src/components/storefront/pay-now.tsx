@@ -6,6 +6,7 @@ import { confirmPaymentAction, resumePaymentAction } from "@/app/(store)/checkou
 import { formatINR } from "@/lib/money";
 import { openRazorpay } from "./razorpay-window";
 import { refreshVisitor } from "./visitor-seed";
+import { startNavProgress } from "@/components/brand/nav-progress";
 
 /** On the order page of an unpaid online order: open Razorpay's window again. */
 export function PayNow({ orderId, linkKey, totalMinor }: { orderId: string; linkKey: string; totalMinor: number }) {
@@ -30,6 +31,7 @@ export function PayNow({ orderId, linkKey, totalMinor }: { orderId: string; link
       setBusy("confirming");
       const confirmed = await confirmPaymentAction(result.reply);
       if ("path" in confirmed) {
+        startNavProgress();
         router.replace(confirmed.path);
         refreshVisitor();
       }

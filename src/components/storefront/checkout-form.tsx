@@ -13,6 +13,7 @@ import type { CheckoutSession } from "@/modules/payments/service";
 import { useBag } from "./bag/bag-context";
 import { openRazorpay } from "./razorpay-window";
 import { refreshVisitor } from "./visitor-seed";
+import { startNavProgress } from "@/components/brand/nav-progress";
 
 const empty: CheckoutState = { errors: {} };
 
@@ -138,8 +139,10 @@ export function CheckoutForm({
         }
         setPaying({ phase: "confirming" });
         const confirmed = await confirmPaymentAction(result.reply);
-        if ("path" in confirmed) router.push(confirmed.path);
-        else setPaying({ phase: "error", message: confirmed.error, orderPath: session.orderPath });
+        if ("path" in confirmed) {
+          startNavProgress();
+          router.push(confirmed.path);
+        } else setPaying({ phase: "error", message: confirmed.error, orderPath: session.orderPath });
       })
       .catch(() => {
         if (live) setPaying({ phase: "dismissed", session, lastError: "The payment window couldn't open. Check your connection and try again." });

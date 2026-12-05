@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { setSavedAction } from "@/app/(store)/saved/actions";
+import { startNavProgress } from "@/components/brand/nav-progress";
 
 /**
  * The styles a signed-in customer has hearted, shared by every heart on the
@@ -48,6 +49,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
           next.delete(productId);
           return next;
         });
+        startNavProgress();
         router.push(`/account/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
         return null;
       }

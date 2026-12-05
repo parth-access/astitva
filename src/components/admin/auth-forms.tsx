@@ -7,6 +7,7 @@ import QRCode from "qrcode";
 import { PASSWORD_MIN_LENGTH } from "@/modules/auth/constants";
 import { authClient, authErrorMessage } from "@/modules/auth/client";
 import { Field, FormError, Notice, SubmitButton } from "./ui";
+import { startNavProgress } from "@/components/brand/nav-progress";
 
 /**
  * The sign-in forms. They talk to /api/auth from the browser (see
@@ -52,6 +53,7 @@ export function LoginForm() {
             }),
           );
           // With 2FA on, no session exists yet: the code comes next.
+          startNavProgress();
           router.push("twoFactorRedirect" in data && data.twoFactorRedirect ? "/admin/verify" : "/admin");
           router.refresh();
         })
@@ -86,6 +88,7 @@ export function VerifyForm() {
               ? await authClient.twoFactor.verifyBackupCode({ code, trustDevice })
               : await authClient.twoFactor.verifyTotp({ code, trustDevice }),
           );
+          startNavProgress();
           router.push("/admin");
           router.refresh();
         })
@@ -179,6 +182,7 @@ export function SetupTwoFactor() {
           // Better Auth trusts a device only from the sign-in challenge, so the
           // next sign-in asks for a code once, with "trust this device" on.
           check(await authClient.twoFactor.verifyTotp({ code: String(form.get("code")).replace(/\s/g, "") }));
+          startNavProgress();
           router.push("/admin");
           router.refresh();
         })
@@ -323,6 +327,7 @@ export function SignOutButton({ className = "link text-sm" }: { className?: stri
       className={className}
       onClick={async () => {
         await authClient.signOut();
+        startNavProgress();
         router.push("/admin/login");
         router.refresh();
       }}

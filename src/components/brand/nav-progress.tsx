@@ -20,6 +20,16 @@ export function NavProgress() {
 
 type Phase = "idle" | "loading" | "done";
 
+const START = "astitva:navigate";
+
+/**
+ * Start the bar for a page change made in code (router.push after a form,
+ * say), which no link click announces. Call it just before navigating.
+ */
+export function startNavProgress() {
+  window.dispatchEvent(new Event(START));
+}
+
 /** Where a click on this element would take the page, if it's a page of ours other than this one. */
 function destination(e: MouseEvent): URL | null {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
@@ -37,6 +47,11 @@ function Bar() {
   const search = useSearchParams().toString();
   const [phase, setPhase] = useState<Phase>("idle");
   const timers = useRef<number[]>([]);
+  // The page on show, to tell a back/forward that loads one from a jump within this one.
+  const shown = useRef("");
+  useEffect(() => {
+    shown.current = pathname + (search ? `?${search}` : "");
+  }, [pathname, search]);
 
   const clear = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -44,16 +59,28 @@ function Bar() {
   };
 
   useEffect(() => {
-    const onClick = (e: MouseEvent) => {
-      if (!destination(e)) return;
+    const start = () => {
       clear();
       // A page that arrives at once doesn't need a bar; one that doesn't gets it almost straight away.
       timers.current.push(window.setTimeout(() => setPhase("loading"), 80));
       // Never left running: a link that turns out to go nowhere, or a failed load.
       timers.current.push(window.setTimeout(() => setPhase("idle"), 15_000));
     };
+    const onClick = (e: MouseEvent) => {
+      if (destination(e)) start();
+    };
+    // Back and forward load a page too, unless they only jump within this one.
+    const onPop = () => {
+      if (location.pathname + location.search !== shown.current) start();
+    };
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    window.addEventListener("popstate", onPop);
+    window.addEventListener(START, start);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener(START, start);
+    };
   }, []);
 
   // The address changed: the new page is here.
