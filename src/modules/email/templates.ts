@@ -160,6 +160,7 @@ function totalRows(order: Order): [string, string][] {
   const rows: [string, string][] = [["Pieces", formatINR(Number(order.subtotalMinor))]];
   if (Number(order.discountMinor) > 0) rows.push([`Discount${order.discountCode ? ` (${order.discountCode})` : ""}`, `−${formatINR(Number(order.discountMinor))}`]);
   rows.push(["Delivery", Number(order.shippingMinor) ? formatINR(Number(order.shippingMinor)) : "Free"]);
+  if (Number(order.packagingMinor) > 0) rows.push(["Packaging", formatINR(Number(order.packagingMinor))]);
   rows.push(["Total", formatINR(Number(order.totalMinor))]);
   return rows;
 }

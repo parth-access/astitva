@@ -72,6 +72,7 @@ export const POLICY_PAGES: PolicyPage[] = [
         heading: "What it costs",
         body: [
           "Delivery is charged by how far you live from us: less in our own city, a little more within our state, and one rate for the rest of India. Checkout works it out from your pincode and state and shows it before you pay. When an order is over our free-delivery amount, delivery is free anywhere.",
+          "If we charge for packaging, it's added once per order and shown as its own line at checkout. It applies even when delivery is free.",
           "All prices include GST. There is nothing more to pay at the door.",
         ],
       },

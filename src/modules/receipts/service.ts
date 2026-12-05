@@ -45,6 +45,7 @@ export async function issueReceipt(tx: DbOrTx, orderId: string, payment: Receipt
     discountMinor: Number(order.discountMinor),
     discountCode: order.discountCode,
     shippingMinor: Number(order.shippingMinor),
+    packagingMinor: Number(order.packagingMinor),
     totalMinor: Number(order.totalMinor),
   };
 

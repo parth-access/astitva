@@ -22,6 +22,7 @@ export async function getCheckoutSettings(): Promise<CheckoutSettings> {
       originPincode: storeSettings.originPincode,
       originState: storeSettings.originState,
       freeShippingThresholdMinor: storeSettings.freeShippingThresholdMinor,
+      packagingMinor: storeSettings.packagingMinor,
       holdMinutes: storeSettings.reservationTtlMinutes,
     })
     .from(storeSettings)

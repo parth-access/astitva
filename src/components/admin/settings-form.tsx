@@ -102,6 +102,14 @@ export function SettingsForm({ initial, pieces }: { initial: Record<string, stri
           error={e("freeShippingThresholdMinor")}
           hint="Orders at or above this ship free anywhere. Blank: never."
         />
+        <Field
+          label="Packaging"
+          name="packagingMinor"
+          inputMode="decimal"
+          defaultValue={v("packagingMinor")}
+          error={e("packagingMinor")}
+          hint="Once per order, shown as its own line. It still applies when delivery is free. 0 for none."
+        />
       </Section>
 
       <Section title="The lookbook" intro="The home page opens with these.">

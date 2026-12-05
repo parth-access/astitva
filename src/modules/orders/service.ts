@@ -52,6 +52,7 @@ export async function getOrderForBuyer(db: DbOrTx, orderNumber: string) {
       discountMinor: orders.discountMinor,
       discountCode: orders.discountCode,
       shippingMinor: orders.shippingMinor,
+      packagingMinor: orders.packagingMinor,
       totalMinor: orders.totalMinor,
       address: orders.addressSnapshot,
       customerNote: orders.customerNote,
@@ -90,7 +91,7 @@ export async function getOrderForBuyer(db: DbOrTx, orderNumber: string) {
     shipment: shipment ?? null,
     reached: Object.fromEntries(reached.map((r) => [r.status!, r.at])) as Partial<Record<string, Date>>,
     refunds: refunded.map((r) => money(r, ["amountMinor"])),
-    ...money(order, ["subtotalMinor", "discountMinor", "shippingMinor", "totalMinor"]),
+    ...money(order, ["subtotalMinor", "discountMinor", "shippingMinor", "packagingMinor", "totalMinor"]),
     items: items.map((i) => money(i, ["unitPriceMinor", "lineTotalMinor"])),
   };
 }
@@ -161,7 +162,7 @@ export async function getOrderForAdmin(db: DbOrTx, orderId: string) {
     db.select().from(refunds).where(eq(refunds.orderId, orderId)).orderBy(asc(refunds.createdAt)),
   ]);
   return {
-    ...money(order, ["subtotalMinor", "discountMinor", "shippingMinor", "taxIncludedMinor", "totalMinor"]),
+    ...money(order, ["subtotalMinor", "discountMinor", "shippingMinor", "packagingMinor", "taxIncludedMinor", "totalMinor"]),
     items: items.map((i) => money(i, ["unitPriceMinor", "lineTotalMinor"])),
     events,
     payment: payment ?? null,

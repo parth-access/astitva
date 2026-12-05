@@ -197,6 +197,12 @@ async function OrderView({ params, searchParams }: PageProps<"/orders/[number]">
             <dt>Shipping</dt>
             <dd>{order.shippingMinor ? formatINR(order.shippingMinor) : "Free"}</dd>
           </div>
+          {order.packagingMinor ? (
+            <div className="flex justify-between">
+              <dt>Packaging</dt>
+              <dd>{formatINR(order.packagingMinor)}</dd>
+            </div>
+          ) : null}
           <div className="flex items-baseline justify-between border-t border-taupe/40 pt-3">
             <dt>{paid ? "Paid" : "Total"}</dt>
             <dd className="font-display text-2xl">{formatINR(order.totalMinor)}</dd>

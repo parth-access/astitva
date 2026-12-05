@@ -96,7 +96,7 @@ export function CheckoutForm({
   const priced = discount?.totals ?? totals;
   const goods = priced.subtotalMinor - priced.discountMinor;
   const shippingMinor = to ? shippingFor(pricing, goods, to) : priced.shippingMinor;
-  const total: OrderTotals = { ...priced, shippingMinor, totalMinor: goods + shippingMinor };
+  const total: OrderTotals = { ...priced, shippingMinor, totalMinor: goods + shippingMinor + priced.packagingMinor };
   const delivery: Delivery = {
     known: Boolean(to) || deliveryRates(pricing).length === 1,
     zone: to && deliveryRates(pricing).length > 1 ? ZONE_NAMES[zoneOf(pricing, to)] : null,
@@ -590,6 +590,12 @@ function Summary({ bag, totals, delivery, code }: { bag: Bag; totals: OrderTotal
           <dd>{!delivery.known && totals.shippingMinor ? `From ${formatINR(totals.shippingMinor)}` : totals.shippingMinor ? formatINR(totals.shippingMinor) : "Free"}</dd>
         </div>
         {delivery.known ? null : <p className="text-xs text-espresso-soft">Set by how far you live from us: add your pincode and state.</p>}
+        {totals.packagingMinor ? (
+          <div className="flex justify-between">
+            <dt>Packaging</dt>
+            <dd>{formatINR(totals.packagingMinor)}</dd>
+          </div>
+        ) : null}
         <div className="flex items-baseline justify-between border-t border-taupe/40 pt-3">
           <dt>Total</dt>
           <dd className="font-display text-2xl">{formatINR(totals.totalMinor)}</dd>

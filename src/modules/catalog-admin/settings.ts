@@ -55,6 +55,7 @@ const settingsSchema = z.object({
   originPincode: z.preprocess(blank, z.string().regex(PINCODE_PATTERN, "A 6-digit pincode.").nullable()),
   originState: z.preprocess(blank, z.enum(INDIAN_STATES, "Choose a state.").nullable()),
   freeShippingThresholdMinor: z.preprocess(blank, rupees("Free shipping from").nullable()),
+  packagingMinor: z.preprocess((v) => (typeof v === "string" ? v : "0"), rupees("Packaging")),
   // Places on the home page's Contents page; a blank place is filled at random. The same piece twice counts once.
   contentsPicks: z.array(z.uuid()).transform((ids) => [...new Set(ids)].slice(0, CONTENTS_PLACES)),
 });
@@ -95,6 +96,7 @@ export async function saveSettings(db: Db, input: SettingsInput, actorId: string
         shippingStateMinor: input.shippingStateMinor,
         originPincode: input.originPincode,
         freeShippingThresholdMinor: input.freeShippingThresholdMinor,
+        packagingMinor: input.packagingMinor,
         contentsPicks: input.contentsPicks,
       },
     });

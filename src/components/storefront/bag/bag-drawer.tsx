@@ -165,6 +165,7 @@ function BagRow({ line }: { line: BagLine }) {
 /** Delivery, before we know the address: free, one price, or "by distance". */
 function deliveryNote(s: PricingSettings, subtotalMinor: number): string {
   const rates = deliveryRates(s);
-  if (rates.every((r) => r.minor === 0) || (s.freeShippingThresholdMinor !== null && subtotalMinor >= s.freeShippingThresholdMinor)) return "Shipping is free. ";
-  return rates.length > 1 ? "Delivery, by how far you live, is added at checkout. " : "";
+  const packaging = s.packagingMinor > 0 ? `Packaging ${formatINR(s.packagingMinor)} is added once per order. ` : "";
+  if (rates.every((r) => r.minor === 0) || (s.freeShippingThresholdMinor !== null && subtotalMinor >= s.freeShippingThresholdMinor)) return `Shipping is free. ${packaging}`;
+  return `${rates.length > 1 ? "Delivery, by how far you live, is added at checkout. " : ""}${packaging}`;
 }

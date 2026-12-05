@@ -12,6 +12,7 @@ describe("delivery by distance", () => {
     originPincode: "302017",
     originState: "Rajasthan",
     freeShippingThresholdMinor: 500_000,
+    packagingMinor: 0,
   };
   const jaipur = { pincode: "302004", state: "Rajasthan" };
   const udaipur = { pincode: "313001", state: "rajasthan " };
@@ -49,6 +50,27 @@ describe("delivery by distance", () => {
   });
 });
 
+describe("packaging", () => {
+  const s = {
+    shippingFlatMinor: 9_900,
+    shippingLocalMinor: null,
+    shippingStateMinor: null,
+    originPincode: null,
+    originState: null,
+    freeShippingThresholdMinor: 500_000,
+    packagingMinor: 3_000,
+  };
+
+  it("is charged once per order, even when delivery is free", () => {
+    expect(priceOrder([{ unitPriceMinor: 100_000, quantity: 2 }], s)).toMatchObject({ shippingMinor: 9_900, packagingMinor: 3_000, totalMinor: 212_900 });
+    expect(priceOrder([{ unitPriceMinor: 600_000, quantity: 1 }], s)).toMatchObject({ shippingMinor: 0, packagingMinor: 3_000, totalMinor: 603_000 });
+  });
+
+  it("says so in the delivery line", () => {
+    expect(deliveryLine({ ...s, shippingFlatMinor: 0 })).toBe("Free delivery across India, plus ₹30 packaging per order");
+  });
+});
+
 describe("priceOrder", () => {
   const settings = {
     shippingFlatMinor: 9_900,
@@ -57,6 +79,7 @@ describe("priceOrder", () => {
     originPincode: null,
     originState: null,
     freeShippingThresholdMinor: 500_000,
+    packagingMinor: 0,
   };
 
   it("adds shipping below the free-shipping line", () => {
@@ -64,6 +87,7 @@ describe("priceOrder", () => {
       subtotalMinor: 349_900,
       discountMinor: 0,
       shippingMinor: 9_900,
+      packagingMinor: 0,
       totalMinor: 359_800,
     });
   });
@@ -73,6 +97,7 @@ describe("priceOrder", () => {
       subtotalMinor: 500_000,
       discountMinor: 0,
       shippingMinor: 0,
+      packagingMinor: 0,
       totalMinor: 500_000,
     });
   });
@@ -83,6 +108,7 @@ describe("priceOrder", () => {
       subtotalMinor: 500_000,
       discountMinor: 50_000,
       shippingMinor: 9_900,
+      packagingMinor: 0,
       totalMinor: 459_900,
     });
     // A fixed amount never takes more than the pieces cost.

@@ -528,6 +528,8 @@ export const storeSettings = pgTable(
     /** Where parcels leave from. Without a pincode and state, every order pays the India rate. */
     originPincode: varchar("origin_pincode", { length: 6 }),
     originState: varchar("origin_state", { length: 60 }),
+    /** Packaging, charged once on every order (free delivery doesn't waive it). 0: none. */
+    packagingMinor: money("packaging_minor").notNull().default(0),
     freeShippingThresholdMinor: money("free_shipping_threshold_minor"),
     restrictToListedPincodes: boolean("restrict_to_listed_pincodes").notNull().default(false),
     reservationTtlMinutes: integer("reservation_ttl_minutes").notNull().default(15),
@@ -560,7 +562,7 @@ export const storeSettings = pgTable(
     check("store_settings_whatsapp_digits", sql`${t.supportWhatsapp} is null or ${t.supportWhatsapp} ~ '^[0-9]{10,15}$'`),
     check(
       "store_settings_zone_money_nonneg",
-      sql`coalesce(${t.shippingLocalMinor}, 0) >= 0 and coalesce(${t.shippingStateMinor}, 0) >= 0`,
+      sql`coalesce(${t.shippingLocalMinor}, 0) >= 0 and coalesce(${t.shippingStateMinor}, 0) >= 0 and ${t.packagingMinor} >= 0`,
     ),
     check("store_settings_origin_pincode", sql`${t.originPincode} is null or ${t.originPincode} ~ '^[1-9][0-9]{5}$'`),
     check("store_settings_ttl_range", sql`${t.reservationTtlMinutes} between 5 and 60`),
@@ -723,6 +725,7 @@ export const orders = pgTable(
     subtotalMinor: money("subtotal_minor").notNull(),
     discountMinor: money("discount_minor").notNull().default(0),
     shippingMinor: money("shipping_minor").notNull().default(0),
+    packagingMinor: money("packaging_minor").notNull().default(0),
     codFeeMinor: money("cod_fee_minor").notNull().default(0),
     /** GST included in the prices above, for invoices. Informational: not added to the total. */
     taxIncludedMinor: money("tax_included_minor").notNull().default(0),
@@ -753,12 +756,12 @@ export const orders = pgTable(
     index("orders_needs_resolution_idx").on(t.createdAt).where(sql`${t.needsResolution}`),
     check(
       "orders_amounts_nonneg",
-      sql`${t.subtotalMinor} >= 0 and ${t.discountMinor} >= 0 and ${t.shippingMinor} >= 0 and ${t.codFeeMinor} >= 0 and ${t.taxIncludedMinor} >= 0`,
+      sql`${t.subtotalMinor} >= 0 and ${t.discountMinor} >= 0 and ${t.shippingMinor} >= 0 and ${t.packagingMinor} >= 0 and ${t.codFeeMinor} >= 0 and ${t.taxIncludedMinor} >= 0`,
     ),
     check("orders_discount_le_subtotal", sql`${t.discountMinor} <= ${t.subtotalMinor}`),
     check(
       "orders_total_consistent",
-      sql`${t.totalMinor} = ${t.subtotalMinor} - ${t.discountMinor} + ${t.shippingMinor} + ${t.codFeeMinor}`,
+      sql`${t.totalMinor} = ${t.subtotalMinor} - ${t.discountMinor} + ${t.shippingMinor} + ${t.packagingMinor} + ${t.codFeeMinor}`,
     ),
     check("orders_cod_fee_only_cod", sql`${t.paymentMethod} = 'cod' or ${t.codFeeMinor} = 0`),
     check("orders_currency_inr", sql`${t.currency} = 'INR'`),
@@ -974,6 +977,8 @@ export type ReceiptSnapshot = {
   discountMinor: number;
   discountCode: string | null;
   shippingMinor: number;
+  /** Missing on receipts issued before packaging was charged. */
+  packagingMinor?: number;
   totalMinor: number;
 };
 

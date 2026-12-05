@@ -191,6 +191,7 @@ export async function renderReceiptPdf(v: ReceiptView, appUrl: string): Promise<
   const rows: [string, string, ReturnType<typeof rgb>?][] = [["Subtotal", formatINR(o.subtotalMinor)]];
   if (o.discountMinor) rows.push([`Discount${o.discountCode ? ` (${o.discountCode})` : ""}`, `−${formatINR(o.discountMinor)}`, OLIVE]);
   rows.push(["Delivery", o.shippingMinor ? formatINR(o.shippingMinor) : "Free"]);
+  if (o.packagingMinor) rows.push(["Packaging", formatINR(o.packagingMinor)]);
   const labelX = R - 200;
   for (const [label, value, color] of rows) {
     w.text(label, labelX, y, { size: 9.5, color: color ?? SOFT });

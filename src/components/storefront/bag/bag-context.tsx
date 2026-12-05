@@ -42,6 +42,7 @@ const NOOP_PRICING: PricingSettings = {
   originPincode: null,
   originState: null,
   freeShippingThresholdMinor: null,
+  packagingMinor: 0,
 };
 
 const Ctx = createContext<BagApi>({

@@ -130,6 +130,12 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
                 <dt className="text-espresso-soft">Shipping</dt>
                 <dd>{order.shippingMinor ? formatINR(order.shippingMinor) : "Free"}</dd>
               </div>
+              {order.packagingMinor ? (
+                <div className="flex justify-between">
+                  <dt className="text-espresso-soft">Packaging</dt>
+                  <dd>{formatINR(order.packagingMinor)}</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between border-t border-sand pt-2 font-medium">
                 <dt>Total</dt>
                 <dd>{formatINR(order.totalMinor)}</dd>

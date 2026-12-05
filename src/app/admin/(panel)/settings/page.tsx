@@ -34,6 +34,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
     shippingLocalMinor: s?.shippingLocalMinor == null ? "" : paiseToRupeesText(Number(s.shippingLocalMinor)),
     shippingStateMinor: s?.shippingStateMinor == null ? "" : paiseToRupeesText(Number(s.shippingStateMinor)),
     originPincode: s?.originPincode ?? "",
+    packagingMinor: paiseToRupeesText(Number(s?.packagingMinor ?? 0)),
     originState: s?.originState ?? "",
     freeShippingThresholdMinor: s?.freeShippingThresholdMinor == null ? "" : paiseToRupeesText(Number(s.freeShippingThresholdMinor)),
     ...Object.fromEntries(Array.from({ length: CONTENTS_PLACES }, (_, i) => [`contentsPick${i}`, s?.contentsPicks[i] ?? ""])),

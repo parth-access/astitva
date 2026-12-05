@@ -13,6 +13,8 @@ export type PricingSettings = {
   originState: string | null;
   /** Orders at or above this ship free. Null: delivery is always charged. */
   freeShippingThresholdMinor: Paise | null;
+  /** Packaging, once per order, on every order: free delivery doesn't waive it. 0: none. */
+  packagingMinor: Paise;
 };
 
 type SettingsRow = {
@@ -22,6 +24,7 @@ type SettingsRow = {
   originPincode: string | null;
   originState: string | null;
   freeShippingThresholdMinor: number | null;
+  packagingMinor: number;
 };
 const num = (v: number | null | undefined) => (v == null ? null : Number(v));
 
@@ -34,6 +37,7 @@ export function pricingFrom(s: SettingsRow | undefined): PricingSettings {
     originPincode: s?.originPincode ?? null,
     originState: s?.originState ?? null,
     freeShippingThresholdMinor: num(s?.freeShippingThresholdMinor),
+    packagingMinor: Number(s?.packagingMinor ?? 0),
   };
 }
 
@@ -72,10 +76,11 @@ const isFree = (s: PricingSettings) => deliveryRates(s).every((r) => r.minor ===
 
 /** What delivery costs, in one line for buyers, from the same settings checkout charges by. */
 export function deliveryLine(s: PricingSettings): string {
-  if (isFree(s)) return "Free delivery across India";
+  const packaging = s.packagingMinor > 0 ? `, plus ${formatINR(s.packagingMinor)} packaging per order` : "";
+  if (isFree(s)) return `Free delivery across India${packaging}`;
   const free = s.freeShippingThresholdMinor !== null ? `, free on orders of ${formatINR(s.freeShippingThresholdMinor)} or more` : "";
-  if (deliveryRates(s).length === 1) return `Delivery ${formatINR(s.shippingFlatMinor)} anywhere in India${free}`;
-  return `Delivery from ${formatINR(cheapest(s))}, depending on how far you live from us${free}`;
+  if (deliveryRates(s).length === 1) return `Delivery ${formatINR(s.shippingFlatMinor)} anywhere in India${free}${packaging}`;
+  return `Delivery from ${formatINR(cheapest(s))}, depending on how far you live from us${free}${packaging}`;
 }
 
 /** "₹60 in our city · ₹90 in our state · ₹150 across India"; null when every zone pays the same. */
@@ -94,6 +99,7 @@ export type OrderTotals = {
   subtotalMinor: Paise;
   discountMinor: Paise;
   shippingMinor: Paise;
+  packagingMinor: Paise;
   totalMinor: Paise;
 };
 
@@ -130,7 +136,10 @@ export function priceOrder(
   const goods = subtotalMinor - discountMinor;
   const free = settings.freeShippingThresholdMinor !== null && goods >= settings.freeShippingThresholdMinor;
   const shippingMinor = subtotalMinor === 0 || free ? 0 : to ? shippingFor(settings, goods, to) : cheapest(settings);
-  return { subtotalMinor, discountMinor, shippingMinor, totalMinor: goods + shippingMinor };
+  // Packaging is charged on every order, free delivery or not.
+  const packagingMinor = subtotalMinor === 0 ? 0 : settings.packagingMinor;
+  assertNonNegativePaise(packagingMinor, "packaging");
+  return { subtotalMinor, discountMinor, shippingMinor, packagingMinor, totalMinor: goods + shippingMinor + packagingMinor };
 }
 
 /** "₹X more for free shipping", as paise; null when not applicable. */

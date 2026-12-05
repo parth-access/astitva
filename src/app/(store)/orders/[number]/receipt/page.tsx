@@ -158,6 +158,12 @@ async function ReceiptView({ params, searchParams }: PageProps<"/orders/[number]
             <dt className="text-espresso-soft">Delivery</dt>
             <dd>{o.shippingMinor ? formatINR(o.shippingMinor) : "Free"}</dd>
           </div>
+          {o.packagingMinor ? (
+            <div className="flex justify-between">
+              <dt className="text-espresso-soft">Packaging</dt>
+              <dd>{formatINR(o.packagingMinor)}</dd>
+            </div>
+          ) : null}
           <div className="flex items-baseline justify-between border-t border-taupe/50 pt-3">
             <dt className="font-medium">Total</dt>
             <dd className="font-display text-2xl">{formatINR(r.amountMinor)}</dd>
