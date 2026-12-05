@@ -6,8 +6,8 @@ import { profileLabel } from "@/lib/profiles";
 import { ProfileIcon } from "@/components/brand/profile-icon";
 import { AnalyticsChoiceLink } from "./analytics";
 
-/** `delivery`: what delivery costs, from the same settings checkout charges by. `whatsapp`: the concierge's number, if set. */
-export function SiteFooter({ profiles, delivery, whatsapp }: { profiles: string[]; delivery: string; whatsapp: string | null }) {
+/** `whatsapp`: the concierge's number, if set. */
+export function SiteFooter({ profiles, whatsapp }: { profiles: string[]; whatsapp: string | null }) {
   return (
     <footer className="mt-32 border-t border-taupe/30 print:hidden">
       <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-10 pt-16 sm:px-8 md:grid-cols-12">
@@ -16,10 +16,6 @@ export function SiteFooter({ profiles, delivery, whatsapp }: { profiles: string[
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-espresso-soft">
             A few styles, chosen by hand, in the colours we couldn&apos;t choose between.
           </p>
-          <ul aria-label="Buying from us" className="mt-5 space-y-1.5 text-sm">
-            <li className="font-medium text-olive">{delivery}</li>
-            <li className="text-espresso-soft">Paid online through Razorpay: UPI, cards or net banking</li>
-          </ul>
           {profiles.length ? (
             // rel="me": these profiles are the brand's own (Lookbook & settings, "Profiles elsewhere").
             <ul aria-label="Astitva elsewhere" className="mt-6 flex flex-wrap gap-2">

@@ -8,7 +8,6 @@ import { SiteFooter } from "@/components/storefront/site-footer";
 import { SiteHeader } from "@/components/storefront/site-header";
 import { VisitorSeed } from "@/components/storefront/visitor-seed";
 import { getConcierge, getStorefront } from "@/modules/catalog/queries";
-import { deliveryLine } from "@/modules/checkout/pricing";
 import { getCheckoutSettings } from "@/modules/checkout/queries";
 
 /** While ordering is closed (store settings), every page says so at the top. */
@@ -32,7 +31,7 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
         <main id="main" className="flex-1">
           {children}
         </main>
-        <SiteFooter profiles={profileLinks} delivery={deliveryLine(pricing)} whatsapp={whatsapp} />
+        <SiteFooter profiles={profileLinks} whatsapp={whatsapp} />
         <BagDrawer />
         {/* The bag and hearts depend on the visitor's cookies, so the browser asks for them after the page. */}
         <Suspense fallback={null}>
