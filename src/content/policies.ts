@@ -71,7 +71,7 @@ export const POLICY_PAGES: PolicyPage[] = [
       {
         heading: "What it costs",
         body: [
-          "The shipping charge, if any, is shown in your bag and at checkout before you pay. When an order is over our free-shipping amount, shipping is free; checkout shows this too.",
+          "Delivery is charged by how far you live from us: less in our own city, a little more within our state, and one rate for the rest of India. Checkout works it out from your pincode and state and shows it before you pay. When an order is over our free-delivery amount, delivery is free anywhere.",
           "All prices include GST. There is nothing more to pay at the door.",
         ],
       },
@@ -350,4 +350,28 @@ export const POLICY_PAGES: PolicyPage[] = [
 
 export function getPolicy(slug: string) {
   return POLICY_PAGES.find((p) => p.slug === slug) ?? null;
+}
+
+/** A policy as the admin edits it: paragraphs and dashed bullets in plain text (lib/rich-text.ts). */
+export type PolicyText = {
+  slug: string;
+  title: string;
+  summary: string;
+  status: "draft" | "final";
+  intro: string;
+  sections: { heading: string; body: string }[];
+};
+
+const asText = (blocks: PolicyBlock[]) => blocks.map((b) => (typeof b === "string" ? b : b.map((i) => `- ${i}`).join("\n"))).join("\n\n");
+
+/** The wording in this file, in the form the admin edits. */
+export function policyDefault(page: PolicyPage): PolicyText {
+  return {
+    slug: page.slug,
+    title: page.title,
+    summary: page.summary,
+    status: page.status,
+    intro: asText(page.intro),
+    sections: page.sections.map((s) => ({ heading: s.heading, body: asText(s.body) })),
+  };
 }

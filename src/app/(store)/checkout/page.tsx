@@ -76,6 +76,7 @@ async function Checkout() {
       <CheckoutForm
         bag={bag}
         totals={totals}
+        pricing={settings}
         online={rzp ? { testMode: rzp.testMode } : null}
         holdMinutes={settings.holdMinutes}
         account={account}
@@ -106,6 +107,8 @@ async function accountFor(userId: string): Promise<CheckoutAccount | null> {
       phone: a.phone,
       lines: [a.line1, a.line2, a.landmark ? `Near ${a.landmark}` : null].filter((l): l is string => Boolean(l)).join(", "),
       place: `${a.city}, ${a.state} ${a.pincode}`,
+      pincode: a.pincode,
+      state: a.state,
       isDefault: a.isDefault,
     })),
   };

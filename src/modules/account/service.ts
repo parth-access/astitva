@@ -11,7 +11,7 @@
  */
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { Db, DbOrTx } from "@/db/create";
-import { auditLogs, customerAddresses, orderItems, orders, receipts, stockAlerts, users, type AddressSnapshot } from "@/db/schema";
+import { auditLogs, customerAddresses, orderItems, orders, products, productVariants, receipts, stockAlerts, users, type AddressSnapshot } from "@/db/schema";
 import { isAdminUser } from "@/modules/auth/kinds";
 import { orderLinkKey, orderPath, receiptPath } from "@/modules/orders/links";
 import type { AddressInput, DetailsInput } from "./input";
@@ -77,7 +77,9 @@ export async function listAccountOrders(db: DbOrTx, owner: Owner, secret: string
 
   return rows.map(({ id, receiptNumber, ...r }) => {
     const n = names.get(id) ?? [];
-    const summary = n.length <= 1 ? (n[0] ?? "Your order") : `${n[0]} and ${n.length - 1} more`;
+    // "Nº 12 The Everyday Muse, women's t-shirt" → "The Everyday Muse": the piece's own name is what people remember.
+    const short = (name: string) => name.replace(/^Nº\s*\d+\s+/, "").split(",")[0]!.trim();
+    const summary = n.length <= 1 ? (n[0] ? short(n[0]) : "Your order") : `${short(n[0]!)} and ${n.length - 1} more`;
     const key = orderLinkKey(id, secret);
     return {
       ...r,
@@ -259,4 +261,45 @@ export async function deleteAccount(db: Db, userId: string): Promise<void> {
     await tx.delete(users).where(eq(users.id, userId));
     await tx.insert(auditLogs).values({ actorId: null, action: "customer.deleted", resourceType: "user", resourceId: userId, metadata: {} });
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Settings: what we email them about                                  */
+/* ------------------------------------------------------------------ */
+
+export async function getNewsOptIn(db: DbOrTx, userId: string): Promise<boolean> {
+  const [u] = await db.select({ on: users.newsOptIn }).from(users).where(eq(users.id, userId));
+  return u?.on ?? false;
+}
+
+export async function setNewsOptIn(db: Db, userId: string, on: boolean): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.update(users).set({ newsOptIn: on }).where(eq(users.id, userId));
+    await tx.insert(auditLogs).values({ actorId: userId, action: on ? "customer.news_on" : "customer.news_off", resourceType: "user", resourceId: userId, metadata: {} });
+  });
+}
+
+export type WaitingAlert = { id: string; piece: string; slug: string; colour: string | null; size: string | null; askedAt: Date };
+
+/** "Tell me when it's back" requests still waiting, for this email. */
+export async function listWaitingAlerts(db: DbOrTx, email: string): Promise<WaitingAlert[]> {
+  return db
+    .select({
+      id: stockAlerts.id,
+      piece: sql<string>`coalesce(${products.pieceName}, ${products.name})`,
+      slug: products.slug,
+      colour: productVariants.color,
+      size: productVariants.size,
+      askedAt: stockAlerts.createdAt,
+    })
+    .from(stockAlerts)
+    .innerJoin(productVariants, eq(productVariants.id, stockAlerts.variantId))
+    .innerJoin(products, eq(products.id, productVariants.productId))
+    .where(and(isNull(stockAlerts.notifiedAt), sql`lower(${stockAlerts.email}) = ${email.toLowerCase()}`))
+    .orderBy(desc(stockAlerts.createdAt));
+}
+
+/** Stop one waiting alert: only one of this email's own. */
+export async function cancelAlert(db: DbOrTx, email: string, id: string): Promise<void> {
+  await db.delete(stockAlerts).where(and(eq(stockAlerts.id, id), isNull(stockAlerts.notifiedAt), sql`lower(${stockAlerts.email}) = ${email.toLowerCase()}`));
 }

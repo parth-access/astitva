@@ -60,7 +60,7 @@ export async function getOrderForBuyer(db: DbOrTx, orderNumber: string) {
     .from(orders)
     .where(eq(orders.orderNumber, orderNumber));
   if (!order) return null;
-  const [items, [shipment], refunded] = await Promise.all([
+  const [items, [shipment], refunded, reached] = await Promise.all([
     db
       // The piece's public slug, for the buyer's analytics (null if the variant was since removed). Written
       // with aliases: in a one-table select Drizzle leaves column names unqualified, and "id" would be ambiguous.
@@ -79,9 +79,16 @@ export async function getOrderForBuyer(db: DbOrTx, orderNumber: string) {
       .from(refunds)
       .where(and(eq(refunds.orderId, order.id), sql`${refunds.status} <> 'failed'`))
       .orderBy(asc(refunds.createdAt)),
+    // When it first reached each status, for the steps on the order page.
+    db
+      .select({ status: orderEvents.toStatus, at: sql<Date>`min(${orderEvents.createdAt})`.mapWith((v: string | Date) => new Date(v)) })
+      .from(orderEvents)
+      .where(and(eq(orderEvents.orderId, order.id), sql`${orderEvents.toStatus} is not null`))
+      .groupBy(orderEvents.toStatus),
   ]);
   return {
     shipment: shipment ?? null,
+    reached: Object.fromEntries(reached.map((r) => [r.status!, r.at])) as Partial<Record<string, Date>>,
     refunds: refunded.map((r) => money(r, ["amountMinor"])),
     ...money(order, ["subtotalMinor", "discountMinor", "shippingMinor", "totalMinor"]),
     items: items.map((i) => money(i, ["unitPriceMinor", "lineTotalMinor"])),

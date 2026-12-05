@@ -124,6 +124,8 @@ export const users = pgTable(
     phoneVerified: boolean("phone_verified").notNull().default(false),
     image: text("image"),
     twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+    /** Asked, in account settings, to hear about new pieces. Order emails go regardless. */
+    newsOptIn: boolean("news_opt_in").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -514,7 +516,18 @@ export const storeSettings = pgTable(
     codEnabled: boolean("cod_enabled").notNull().default(false),
     codMaxOrderMinor: money("cod_max_order_minor").notNull().default(500_000),
     codFeeMinor: money("cod_fee_minor").notNull().default(0),
+    /** Delivery anywhere else in India (the farthest zone). */
     shippingFlatMinor: money("shipping_flat_minor").notNull().default(0),
+    /**
+     * Nearer zones, by how far the buyer lives from where parcels leave:
+     * same city (the pincode's first three digits, its sorting district) and
+     * same state. Null: that zone pays the rate of the next one out.
+     */
+    shippingLocalMinor: money("shipping_local_minor"),
+    shippingStateMinor: money("shipping_state_minor"),
+    /** Where parcels leave from. Without a pincode and state, every order pays the India rate. */
+    originPincode: varchar("origin_pincode", { length: 6 }),
+    originState: varchar("origin_state", { length: 60 }),
     freeShippingThresholdMinor: money("free_shipping_threshold_minor"),
     restrictToListedPincodes: boolean("restrict_to_listed_pincodes").notNull().default(false),
     reservationTtlMinutes: integer("reservation_ttl_minutes").notNull().default(15),
@@ -545,6 +558,11 @@ export const storeSettings = pgTable(
     check("store_settings_singleton", sql`${t.id} = 1`),
     check("store_settings_contents_picks_max", sql`cardinality(${t.contentsPicks}) <= 3`),
     check("store_settings_whatsapp_digits", sql`${t.supportWhatsapp} is null or ${t.supportWhatsapp} ~ '^[0-9]{10,15}$'`),
+    check(
+      "store_settings_zone_money_nonneg",
+      sql`coalesce(${t.shippingLocalMinor}, 0) >= 0 and coalesce(${t.shippingStateMinor}, 0) >= 0`,
+    ),
+    check("store_settings_origin_pincode", sql`${t.originPincode} is null or ${t.originPincode} ~ '^[1-9][0-9]{5}$'`),
     check("store_settings_ttl_range", sql`${t.reservationTtlMinutes} between 5 and 60`),
     check(
       "store_settings_money_nonneg",
@@ -552,6 +570,37 @@ export const storeSettings = pgTable(
     ),
   ],
 ).enableRLS();
+
+/**
+ * The FAQ as Krishna edits it in the admin. Empty: the page shows the answers
+ * written in src/content/faq.ts, and the first edit copies them in here.
+ * Answers use the small markup in lib/rich-text.ts.
+ */
+export const faqEntries = pgTable(
+  "faq_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    topic: varchar("topic", { length: 60 }).notNull(),
+    question: varchar("question", { length: 200 }).notNull(),
+    answer: text("answer").notNull(),
+    position: integer("position").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("faq_entries_position_idx").on(t.position)],
+).enableRLS();
+
+/**
+ * A policy page as edited in the admin; one row per slug in
+ * src/content/policies.ts. No row: the page shows the wording in that file.
+ */
+export const policyTexts = pgTable("policy_texts", {
+  slug: varchar("slug", { length: 40 }).primaryKey(),
+  intro: text("intro").notNull().default(""),
+  sections: jsonb("sections").$type<{ heading: string; body: string }[]>().notNull(),
+  isFinal: boolean("is_final").notNull().default(false),
+  updatedAt: updatedAt(),
+}).enableRLS();
 
 export const pincodes = pgTable("pincodes", {
   pincode: varchar("pincode", { length: 6 }).primaryKey(),

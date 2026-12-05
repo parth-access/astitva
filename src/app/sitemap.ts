@@ -4,11 +4,16 @@ import { POLICY_PAGES } from "@/content/policies";
 import { cloudinaryUrl } from "@/lib/cloudinary-url";
 import { env } from "@/lib/env";
 import { listCategories, listPieces } from "@/modules/catalog/queries";
+import { getPolicyText } from "@/modules/content/queries";
 
 /** Public pages only: the lookbook, the shop and its categories with pieces in them, every published piece, and the help and policy pages. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = env().APP_URL.replace(/\/$/, "");
-  const [pieces, categories] = await Promise.all([listPieces({ limit: 500 }), listCategories()]);
+  const [pieces, categories, policies] = await Promise.all([
+    listPieces({ limit: 500 }),
+    listCategories(),
+    Promise.all(POLICY_PAGES.map((p) => getPolicyText(p.slug))),
+  ]);
   return [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/shop`, changeFrequency: "weekly", priority: 0.9 },
@@ -25,6 +30,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...GUIDES.map((g) => ({ url: `${base}/guides/${g.slug}`, lastModified: g.published, changeFrequency: "monthly" as const, priority: 0.6 })),
     ...["about", "contact", "faq", "size-guide"].map((path) => ({ url: `${base}/${path}`, changeFrequency: "monthly" as const, priority: 0.4 })),
     // Draft policies are kept out of search until they're final.
-    ...POLICY_PAGES.filter((p) => p.status === "final").map((p) => ({ url: `${base}/policies/${p.slug}`, changeFrequency: "yearly" as const, priority: 0.2 })),
+    ...policies.filter((p) => p?.status === "final").map((p) => ({ url: `${base}/policies/${p!.slug}`, changeFrequency: "yearly" as const, priority: 0.2 })),
   ];
 }

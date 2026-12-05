@@ -15,6 +15,9 @@ import { getReceipt, statusLine } from "@/modules/receipts/service";
 import { PayNow } from "@/components/storefront/pay-now";
 import { RememberOrder } from "@/components/storefront/orders-on-device";
 import { Track } from "@/components/storefront/analytics";
+import { OrderAgain } from "@/components/storefront/order-again";
+import { OrderSteps } from "@/components/storefront/order-steps";
+import { POLICY_DAYS, POLICY_TERMS } from "@/content/policies";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false } };
 
@@ -61,6 +64,11 @@ async function OrderView({ params, searchParams }: PageProps<"/orders/[number]">
   const status = order.orderStatus;
   const refundedMinor = order.refunds.reduce((n, r) => n + r.amountMinor, 0);
   const parcel = order.shipment;
+  const delivered = parcel?.deliveredAt ?? order.reached.delivered ?? null;
+  // Returns are asked for within the window after delivery (the returns policy).
+  const returnBy = status === "delivered" && delivered ? new Date(delivered.getTime() + POLICY_DAYS.returnWindow * 86_400_000) : null;
+  const canAskReturn = returnBy !== null && new Date().getTime() < returnBy.getTime();
+  const until = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
   const heading =
     cancelled ? "This order was cancelled"
     : awaitingPayment ? "Almost there"
@@ -119,7 +127,48 @@ async function OrderView({ params, searchParams }: PageProps<"/orders/[number]">
         ) : null}
       </div>
 
+      {!attention ? (
+        <section aria-label="Where it is" className="mt-14">
+          <OrderSteps
+            status={status}
+            dates={{
+              confirmed: order.reached.confirmed ?? (paid ? order.createdAt : null),
+              packed: order.reached.packed,
+              shipped: parcel?.shippedAt ?? order.reached.shipped,
+              delivered,
+            }}
+          />
+        </section>
+      ) : null}
+
+      {canAskReturn && concierge.whatsapp ? (
+        <section aria-label="Returns" className="mt-10 rounded-2xl border border-taupe/40 bg-[rgb(255_252_245/0.7)] px-5 py-4 text-sm">
+          <p>
+            Not quite right? You can ask to return or exchange it until <span className="font-medium">{until.format(returnBy!)}</span> ({POLICY_TERMS.returnWindow} from
+            delivery).
+          </p>
+          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+            <a
+              href={whatsappLink(concierge.whatsapp, `Hello${concierge.name ? ` ${concierge.name}` : ""}, I'd like to return or exchange from order ${order.orderNumber}. The reason: `)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link font-medium text-burgundy"
+            >
+              Ask for a return or exchange
+            </a>
+            <Link href="/policies/returns" className="link text-espresso-soft">
+              How returns work
+            </Link>
+          </div>
+        </section>
+      ) : null}
+
       <section aria-label="What you ordered" className="mt-16 border-t border-taupe/40 pt-8">
+        {awaitingPayment ? null : (
+          <div className="mb-6 flex justify-end">
+            <OrderAgain orderNumber={order.orderNumber} linkKey={key} className="link text-sm" />
+          </div>
+        )}
         <ul className="space-y-4">
           {order.items.map((i) => (
             <li key={i.id} className="flex items-baseline justify-between gap-6">

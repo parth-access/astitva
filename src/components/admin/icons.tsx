@@ -54,3 +54,9 @@ export const ShopIcon = () => (
     <path d="M14 4h6v6M20 4l-8.5 8.5M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
   </Icon>
 );
+export const LetterIcon = () => (
+  <Icon>
+    <path d="M6 3.5h9l3.5 3.5v13a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z" />
+    <path d="M9 10h6M9 13.5h6M9 17h3.5" />
+  </Icon>
+);

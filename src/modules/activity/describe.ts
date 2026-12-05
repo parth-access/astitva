@@ -86,6 +86,11 @@ const AUDIT: Record<string, [string, ActivityTone?]> = {
   "piece.rail_removed": ["Hanger shot removed"],
   "piece.saved": ["Piece saved to an account"],
   "settings.updated": ["Lookbook and settings changed"],
+  "faq.added": ["Question added to the FAQ", "good"],
+  "faq.updated": ["FAQ answer changed"],
+  "faq.deleted": ["Question taken off the FAQ", "quiet"],
+  "policy.updated": ["Policy changed"],
+  "policy.reset": ["Policy put back to the first wording", "quiet"],
   "category.created": ["Category added", "good"],
   "category.renamed": ["Category renamed"],
   "category.moved": ["Categories reordered", "quiet"],
@@ -172,6 +177,7 @@ function link(r: ActivityRow): string | null {
   if (r.productId) return `/admin/pieces/${r.productId}`;
   if (r.kind.startsWith("discount.")) return "/admin/discounts";
   if (r.kind.startsWith("category.")) return "/admin/categories";
+  if (r.kind.startsWith("faq.") || r.kind.startsWith("policy.")) return "/admin/content";
   if (r.kind === "settings.updated") return "/admin/settings";
   return null;
 }
@@ -192,6 +198,7 @@ function details(r: ActivityRow, m: Record<string, unknown>): string | null {
   if (r.kind.startsWith("job.")) return sentence(text(m.job), text(m.error), jobWork(m.result));
   if (r.kind.startsWith("discount.")) return text(m.code);
   if (r.kind.startsWith("category.")) return text(m.name);
+  if (r.kind.startsWith("faq.")) return text(m.question);
   if (r.kind === "settings.updated") return m.orderingOpen === undefined ? null : `Ordering ${m.orderingOpen ? "open" : "closed"}`;
   if (r.kind === "admin.created" || r.kind === "admin.role_set") return sentence(text(m.email), text(m.role));
   if (r.kind === "admin.sign_in_failed" || r.kind === "admin.password_reset_requested" || r.kind === "customer.signed_up") return text(m.email);

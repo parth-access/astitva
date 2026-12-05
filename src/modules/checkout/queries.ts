@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { storeSettings } from "@/db/schema";
 import { SETTINGS_TAG } from "@/modules/catalog/queries";
-import type { PricingSettings } from "./pricing";
+import { pricingFrom, type PricingSettings } from "./pricing";
 
 export type CheckoutSettings = PricingSettings & { holdMinutes: number };
 
@@ -17,14 +17,17 @@ export async function getCheckoutSettings(): Promise<CheckoutSettings> {
   const [s] = await db
     .select({
       shippingFlatMinor: storeSettings.shippingFlatMinor,
+      shippingLocalMinor: storeSettings.shippingLocalMinor,
+      shippingStateMinor: storeSettings.shippingStateMinor,
+      originPincode: storeSettings.originPincode,
+      originState: storeSettings.originState,
       freeShippingThresholdMinor: storeSettings.freeShippingThresholdMinor,
       holdMinutes: storeSettings.reservationTtlMinutes,
     })
     .from(storeSettings)
     .where(eq(storeSettings.id, 1));
   return {
-    shippingFlatMinor: Number(s?.shippingFlatMinor ?? 0),
-    freeShippingThresholdMinor: s?.freeShippingThresholdMinor == null ? null : Number(s.freeShippingThresholdMinor),
+    ...pricingFrom(s),
     holdMinutes: s?.holdMinutes ?? 15,
   };
 }

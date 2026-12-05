@@ -9,7 +9,21 @@ const SITES: Record<string, string> = {
   "twitter.com": "X",
   "threads.net": "Threads",
   "linkedin.com": "LinkedIn",
+  "wa.me": "WhatsApp",
+  "whatsapp.com": "WhatsApp",
+  "snapchat.com": "Snapchat",
+  "etsy.com": "Etsy",
+  "behance.net": "Behance",
 };
+
+/** The site a profile link is on ("Instagram"), or null for one we don't know. */
+export function profileSite(href: string): string | null {
+  try {
+    return SITES[new URL(href).hostname.replace(/^(www|m)\./, "")] ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * "Instagram @shop.astitva" for https://www.instagram.com/shop.astitva/.
@@ -23,10 +37,10 @@ export function profileLabel(href: string): string {
     return href;
   }
   const host = url.hostname.replace(/^(www|m)\./, "");
-  const site = SITES[host];
+  const site = profileSite(href);
   if (!site) return host;
   const handle = url.pathname.split("/").filter(Boolean)[0];
-  return handle && site !== "LinkedIn" ? `${site} @${handle.replace(/^@/, "")}` : site;
+  return handle && site !== "LinkedIn" && site !== "WhatsApp" ? `${site} @${handle.replace(/^@/, "")}` : site;
 }
 
 /** The link without tracking: what was shared from the app often carries ?utm_source=… */

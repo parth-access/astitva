@@ -1,11 +1,63 @@
 import { describe, expect, it } from "vitest";
 import { formatMobile, normaliseMobile } from "../../src/lib/india";
 import { parseCheckoutForm } from "../../src/modules/checkout/input";
-import { discountOn, priceOrder, untilFreeShipping } from "../../src/modules/checkout/pricing";
+import { deliveryLine, deliveryRates, discountOn, priceOrder, shippingFor, untilFreeShipping, zoneOf } from "../../src/modules/checkout/pricing";
 import { isOrderLinkKey, orderLinkKey } from "../../src/modules/orders/links";
 
+describe("delivery by distance", () => {
+  const zoned = {
+    shippingFlatMinor: 15_000,
+    shippingLocalMinor: 6_000,
+    shippingStateMinor: 9_000,
+    originPincode: "302017",
+    originState: "Rajasthan",
+    freeShippingThresholdMinor: 500_000,
+  };
+  const jaipur = { pincode: "302004", state: "Rajasthan" };
+  const udaipur = { pincode: "313001", state: "rajasthan " };
+  const pune = { pincode: "411001", state: "Maharashtra" };
+
+  it("finds the zone from the pincode's district and the state", () => {
+    expect(zoneOf(zoned, jaipur)).toBe("local");
+    expect(zoneOf(zoned, udaipur)).toBe("state");
+    expect(zoneOf(zoned, pune)).toBe("india");
+    expect(zoneOf({ ...zoned, originPincode: null }, jaipur)).toBe("india");
+  });
+
+  it("charges each zone its rate, and nothing over the free line", () => {
+    expect(shippingFor(zoned, 300_000, jaipur)).toBe(6_000);
+    expect(shippingFor(zoned, 300_000, udaipur)).toBe(9_000);
+    expect(shippingFor(zoned, 300_000, pune)).toBe(15_000);
+    expect(shippingFor(zoned, 500_000, pune)).toBe(0);
+  });
+
+  it("lets a nearer zone without a rate pay the next one out", () => {
+    expect(shippingFor({ ...zoned, shippingLocalMinor: null }, 1, jaipur)).toBe(9_000);
+    expect(shippingFor({ ...zoned, shippingLocalMinor: null, shippingStateMinor: null }, 1, jaipur)).toBe(15_000);
+  });
+
+  it("prices an order to its destination", () => {
+    expect(priceOrder([{ unitPriceMinor: 300_000, quantity: 1 }], zoned, null, pune).shippingMinor).toBe(15_000);
+    // No address yet: the cheapest rate.
+    expect(priceOrder([{ unitPriceMinor: 300_000, quantity: 1 }], zoned).shippingMinor).toBe(6_000);
+  });
+
+  it("says so in one line", () => {
+    expect(deliveryLine(zoned)).toBe("Delivery from ₹60, depending on how far you live from us, free on orders of ₹5,000 or more");
+    expect(deliveryRates({ ...zoned, shippingLocalMinor: 15_000, shippingStateMinor: 15_000 })).toEqual([{ zone: "india", minor: 15_000 }]);
+    expect(deliveryLine({ ...zoned, shippingFlatMinor: 0, shippingLocalMinor: 0, shippingStateMinor: 0 })).toBe("Free delivery across India");
+  });
+});
+
 describe("priceOrder", () => {
-  const settings = { shippingFlatMinor: 9_900, freeShippingThresholdMinor: 500_000 };
+  const settings = {
+    shippingFlatMinor: 9_900,
+    shippingLocalMinor: null,
+    shippingStateMinor: null,
+    originPincode: null,
+    originState: null,
+    freeShippingThresholdMinor: 500_000,
+  };
 
   it("adds shipping below the free-shipping line", () => {
     expect(priceOrder([{ unitPriceMinor: 349_900, quantity: 1 }], settings)).toEqual({

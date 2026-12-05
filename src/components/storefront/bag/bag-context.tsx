@@ -35,7 +35,14 @@ type BagApi = {
   seed: (bag: Bag) => void;
 };
 
-const NOOP_PRICING: PricingSettings = { shippingFlatMinor: 0, freeShippingThresholdMinor: null };
+const NOOP_PRICING: PricingSettings = {
+  shippingFlatMinor: 0,
+  shippingLocalMinor: null,
+  shippingStateMinor: null,
+  originPincode: null,
+  originState: null,
+  freeShippingThresholdMinor: null,
+};
 
 const Ctx = createContext<BagApi>({
   enabled: false,

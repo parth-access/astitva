@@ -1,9 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db/client";
-import { cartItems } from "@/db/schema";
+import { cartItems, orderItems, orders } from "@/db/schema";
+import { env } from "@/lib/env";
+import { isOrderLinkKey } from "@/modules/orders/links";
 import { logActivity } from "@/modules/activity/log";
 import { currentBag, openCurrentBag } from "@/modules/bag/current";
 import { addToBag, BagError, EMPTY_BAG, readBag, removeLine, setLineQuantity, type Bag } from "@/modules/bag/service";
@@ -88,4 +90,37 @@ export async function removeFromBagAction(lineId: string): Promise<BagResult> {
 export async function refreshBagAction(): Promise<Bag> {
   const bag = await currentBag();
   return bag ? readBag(db, bag.id) : EMPTY_BAG;
+}
+
+/**
+ * "Order again": every piece of a past order, in its colour and size, back in
+ * the bag. The order's private key proves it's theirs. Pieces no longer
+ * offered or sold out are left out and counted.
+ */
+export async function orderAgainAction(orderNumber: string, key: string): Promise<BagResult & { added: number; missed: number }> {
+  const [order] = await db.select({ id: orders.id }).from(orders).where(eq(orders.orderNumber, orderNumber));
+  if (!order || !isOrderLinkKey(order.id, key, env().BETTER_AUTH_SECRET)) return { bag: EMPTY_BAG, error: "That order wasn't found.", added: 0, missed: 0 };
+  const closed = await guard();
+  if (closed) {
+    const existing = await currentBag();
+    return { bag: existing ? await readBag(db, existing.id) : EMPTY_BAG, error: closed, added: 0, missed: 0 };
+  }
+  const lines = await db
+    .select({ variantId: orderItems.variantId, quantity: orderItems.quantity })
+    .from(orderItems)
+    .where(and(eq(orderItems.orderId, order.id), isNotNull(orderItems.variantId)));
+  const bag = await openCurrentBag();
+  let added = 0;
+  let missed = 0;
+  for (const l of lines) {
+    try {
+      await addToBag(db, bag.id, l.variantId!, l.quantity);
+      await logBag("bag.added", l.variantId!, l.quantity);
+      added++;
+    } catch (err) {
+      if (!(err instanceof BagError)) throw err;
+      missed++;
+    }
+  }
+  return { bag: await readBag(db, bag.id), added, missed };
 }

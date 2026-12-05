@@ -3,6 +3,7 @@ import { ACROSS } from "@/lib/transition-types";
 import { LETTERS } from "./letter";
 import { whatsappLink } from "@/lib/format";
 import { profileLabel } from "@/lib/profiles";
+import { ProfileIcon } from "@/components/brand/profile-icon";
 import { AnalyticsChoiceLink } from "./analytics";
 
 /** `delivery`: what delivery costs, from the same settings checkout charges by. `whatsapp`: the concierge's number, if set. */
@@ -21,11 +22,18 @@ export function SiteFooter({ profiles, delivery, whatsapp }: { profiles: string[
           </ul>
           {profiles.length ? (
             // rel="me": these profiles are the brand's own (Lookbook & settings, "Profiles elsewhere").
-            <ul aria-label="Astitva elsewhere" className="mt-5 space-y-2 text-sm">
+            <ul aria-label="Astitva elsewhere" className="mt-6 flex flex-wrap gap-2">
               {profiles.map((href) => (
                 <li key={href}>
-                  <a className="link" href={href} rel="me noopener" target="_blank">
-                    {profileLabel(href)}
+                  <a
+                    href={href}
+                    rel="me noopener"
+                    target="_blank"
+                    aria-label={profileLabel(href)}
+                    title={profileLabel(href)}
+                    className="grid size-11 place-items-center rounded-full border border-taupe/50 text-espresso hover:border-burgundy hover:bg-burgundy hover:text-ivory"
+                  >
+                    <ProfileIcon href={href} />
                   </a>
                 </li>
               ))}

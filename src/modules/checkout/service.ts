@@ -30,7 +30,7 @@ import { releaseOrderHolds, reserveForOrder } from "@/modules/inventory/service"
 import { alertOwners, queueEmail } from "@/modules/email/outbox";
 import { orderMachine } from "@/modules/orders/machines";
 import type { CheckoutInput } from "./input";
-import { priceOrder } from "./pricing";
+import { priceOrder, pricingFrom } from "./pricing";
 
 export type CheckoutErrorCode =
   | "ordering_closed"
@@ -153,14 +153,7 @@ export async function placeOrder(db: Db, bagId: string, input: CheckoutInput, us
         throw err;
       }
     }
-    const totals = priceOrder(
-      priced,
-      {
-        shippingFlatMinor: Number(settings.shippingFlatMinor),
-        freeShippingThresholdMinor: settings.freeShippingThresholdMinor === null ? null : Number(settings.freeShippingThresholdMinor),
-      },
-      discount?.rule ?? null,
-    );
+    const totals = priceOrder(priced, pricingFrom(settings), discount?.rule ?? null, input.address);
 
     if (settings.restrictToListedPincodes) {
       const [pin] = await tx.select().from(pincodes).where(eq(pincodes.pincode, input.address.pincode));

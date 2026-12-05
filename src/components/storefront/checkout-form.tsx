@@ -8,7 +8,7 @@ import { Plate } from "@/components/brand/plate";
 import { formatMobile, INDIAN_STATES } from "@/lib/india";
 import { formatINR } from "@/lib/money";
 import type { Bag } from "@/modules/bag/types";
-import type { OrderTotals } from "@/modules/checkout/pricing";
+import { deliveryRates, shippingFor, zoneOf, ZONE_NAMES, type Destination, type OrderTotals, type PricingSettings } from "@/modules/checkout/pricing";
 import type { CheckoutSession } from "@/modules/payments/service";
 import { useBag } from "./bag/bag-context";
 import { openRazorpay } from "./razorpay-window";
@@ -26,7 +26,7 @@ export type CheckoutAccount = {
   canSave: boolean;
   /** With no saved addresses: the last order's address, to start the form from. */
   lastAddress: { phone: string; line1: string; line2: string; landmark: string; city: string; state: string; pincode: string } | null;
-  addresses: { id: string; recipientName: string; phone: string; lines: string; place: string; isDefault: boolean }[];
+  addresses: { id: string; recipientName: string; phone: string; lines: string; place: string; pincode: string; state: string; isDefault: boolean }[];
 };
 
 type Paying =
@@ -47,6 +47,7 @@ type Paying =
 export function CheckoutForm({
   bag,
   totals,
+  pricing,
   online,
   holdMinutes,
   idempotencyKey,
@@ -54,6 +55,8 @@ export function CheckoutForm({
 }: {
   bag: Bag;
   totals: OrderTotals;
+  /** Delivery rates: the summary charges by the address chosen or typed. The server prices it again. */
+  pricing: PricingSettings;
   /** Null when online payment isn't set up. */
   online: { testMode: boolean } | null;
   holdMinutes: number;
@@ -86,7 +89,18 @@ export function CheckoutForm({
   const e = (k: string) => state.errors[k];
   const errorCount = Object.keys(state.errors).filter((k) => k !== "discountCode").length;
   const [discount, setDiscount] = useState<Applied | null>(null);
-  const total = discount?.totals ?? totals;
+  // Where it's going, as far as the form knows: delivery depends on it.
+  const [typed, setTyped] = useState<Destination>(() => ({ pincode: v("pincode"), state: v("state") }));
+  const chosen = where === "new" ? typed : saved.find((a) => a.id === where);
+  const to = chosen && /^\d{6}$/.test(chosen.pincode) && chosen.state ? chosen : null;
+  const priced = discount?.totals ?? totals;
+  const goods = priced.subtotalMinor - priced.discountMinor;
+  const shippingMinor = to ? shippingFor(pricing, goods, to) : priced.shippingMinor;
+  const total: OrderTotals = { ...priced, shippingMinor, totalMinor: goods + shippingMinor };
+  const delivery: Delivery = {
+    known: Boolean(to) || deliveryRates(pricing).length === 1,
+    zone: to && deliveryRates(pricing).length > 1 ? ZONE_NAMES[zoneOf(pricing, to)] : null,
+  };
 
   // The code stopped being valid while they filled in the form: take it off and say why.
   useEffect(() => {
@@ -169,7 +183,7 @@ export function CheckoutForm({
           <span className="font-display text-lg tabular-nums">{formatINR(total.totalMinor)}</span>
         </summary>
         <div className="pb-6">
-          <Summary bag={bag} totals={total} code={discount?.code ?? null} />
+          <Summary bag={bag} totals={total} delivery={delivery} code={discount?.code ?? null} />
         </div>
       </details>
 
@@ -237,7 +251,16 @@ export function CheckoutForm({
                 <Field label="Area or locality (optional)" name="line2" autoComplete="address-line2" defaultValue={v("line2")} error={e("line2")} />
                 <Field label="Landmark (optional)" name="landmark" defaultValue={v("landmark")} error={e("landmark")} hint="Helps the courier find you." />
                 <div className="grid gap-5 sm:grid-cols-3">
-                  <Field label="Pincode" name="pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} defaultValue={v("pincode")} error={e("pincode")} />
+                  <Field
+                    label="Pincode"
+                    name="pincode"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    maxLength={6}
+                    defaultValue={v("pincode")}
+                    onChange={(ev) => setTyped((t) => ({ ...t, pincode: ev.target.value.trim() }))}
+                    error={e("pincode")}
+                  />
                   <Field label="Town or city" name="city" autoComplete="address-level2" defaultValue={v("city")} error={e("city")} />
                   <label className="block">
                     <span className="text-sm">State</span>
@@ -245,6 +268,7 @@ export function CheckoutForm({
                       name="state"
                       autoComplete="address-level1"
                       defaultValue={v("state")}
+                      onChange={(ev) => setTyped((t) => ({ ...t, state: ev.target.value }))}
                       aria-invalid={e("state") ? true : undefined}
                       className="field mt-1.5"
                     >
@@ -367,7 +391,7 @@ export function CheckoutForm({
           <div className="sticky top-8">
             <p className="caption text-xl">Your bag</p>
             <div className="mt-4">
-              <Summary bag={bag} totals={total} code={discount?.code ?? null} />
+              <Summary bag={bag} totals={total} delivery={delivery} code={discount?.code ?? null} />
             </div>
           </div>
         </aside>
@@ -524,7 +548,10 @@ function TextAreaField({ label, error, hint, ...input }: Extra & ComponentProps<
   );
 }
 
-function Summary({ bag, totals, code }: { bag: Bag; totals: OrderTotals; code: string | null }) {
+/** Whether the delivery charge is final yet (an address is known), and its zone. */
+type Delivery = { known: boolean; zone: string | null };
+
+function Summary({ bag, totals, delivery, code }: { bag: Bag; totals: OrderTotals; delivery: Delivery; code: string | null }) {
   return (
     <div>
       <ul className="space-y-4">
@@ -556,9 +583,13 @@ function Summary({ bag, totals, code }: { bag: Bag; totals: OrderTotals; code: s
           </div>
         ) : null}
         <div className="flex justify-between">
-          <dt>Shipping</dt>
-          <dd>{totals.shippingMinor ? formatINR(totals.shippingMinor) : "Free"}</dd>
+          <dt>
+            Delivery
+            {delivery.zone ? <span className="text-espresso-soft"> · {delivery.zone}</span> : null}
+          </dt>
+          <dd>{!delivery.known && totals.shippingMinor ? `From ${formatINR(totals.shippingMinor)}` : totals.shippingMinor ? formatINR(totals.shippingMinor) : "Free"}</dd>
         </div>
+        {delivery.known ? null : <p className="text-xs text-espresso-soft">Set by how far you live from us: add your pincode and state.</p>}
         <div className="flex items-baseline justify-between border-t border-taupe/40 pt-3">
           <dt>Total</dt>
           <dd className="font-display text-2xl">{formatINR(totals.totalMinor)}</dd>

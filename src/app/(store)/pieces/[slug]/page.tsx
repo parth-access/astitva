@@ -14,7 +14,8 @@ import { HeartButton } from "@/components/storefront/saved/saved-context";
 import { ShopCard } from "@/components/storefront/shop-card";
 import { Price } from "@/components/storefront/price";
 import { PACKED_BY_HAND, showPromise } from "@/content/brand";
-import { getPolicy, POLICY_DAYS, POLICY_TERMS } from "@/content/policies";
+import { POLICY_DAYS, POLICY_TERMS } from "@/content/policies";
+import { getPolicyText } from "@/modules/content/queries";
 import type { Measurements } from "@/db/schema";
 import { formatPieceNumber } from "@/lib/format";
 import { formatINR } from "@/lib/money";
@@ -25,7 +26,7 @@ import { breadcrumbLd, pageMeta, productLd } from "@/lib/seo";
 import { JsonLd } from "@/components/brand/json-ld";
 import { OptionsSkeleton, PieceSkeleton } from "@/components/lookbook/skeletons";
 import { getAdjacentPieces, getProductBySlug, getStorefront, listCategories, listPieces, listRelatedPieces, type ProductDetail } from "@/modules/catalog/queries";
-import { deliveryLine } from "@/modules/checkout/pricing";
+import { deliveryLine, deliveryRatesLine } from "@/modules/checkout/pricing";
 import { getCheckoutSettings } from "@/modules/checkout/queries";
 import { atLeastOne } from "@/lib/static-params";
 
@@ -145,6 +146,7 @@ async function DeliveryFacts({ countryOfOrigin }: { countryOfOrigin: string }) {
   const facts = [
     `Leaves us within ${POLICY_TERMS.dispatch}`,
     deliveryLine(s),
+    ...(deliveryRatesLine(s) ? [deliveryRatesLine(s)!] : []),
     "Pay online: UPI, cards or net banking",
     `Return or exchange within ${POLICY_TERMS.returnWindow}`,
     `Made in ${countryOfOrigin}`,
@@ -215,7 +217,13 @@ async function Neighbours({ pieceNumber }: { pieceNumber: number }) {
 
 async function PieceView({ params }: Pick<PageProps<"/pieces/[slug]">, "params">) {
   const { slug } = await params;
-  const [product, store, categories, checkout] = await Promise.all([getProductBySlug(slug), getStorefront(), listCategories(), getCheckoutSettings()]);
+  const [product, store, categories, checkout, returns] = await Promise.all([
+    getProductBySlug(slug),
+    getStorefront(),
+    listCategories(),
+    getCheckoutSettings(),
+    getPolicyText("returns"),
+  ]);
   if (!product || product.variants.length === 0) notFound();
   const category = categories.find((c) => c.slug === product.categorySlug) ?? null;
 
@@ -255,7 +263,7 @@ async function PieceView({ params }: Pick<PageProps<"/pieces/[slug]">, "params">
               handlingDays: POLICY_DAYS.dispatch,
               transitDays: POLICY_DAYS.delivery,
               returnDays: POLICY_DAYS.returnWindow,
-              freeReturns: getPolicy("returns")?.status === "final" ? true : null,
+              freeReturns: returns?.status === "final" ? true : null,
             },
           }),
         ]

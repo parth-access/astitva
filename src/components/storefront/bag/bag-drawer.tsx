@@ -6,7 +6,7 @@ import { Plate } from "@/components/brand/plate";
 import { formatPieceNumber } from "@/lib/format";
 import { formatINR } from "@/lib/money";
 import { lineProblem, MAX_PER_LINE, type BagLine } from "@/modules/bag/types";
-import { untilFreeShipping } from "@/modules/checkout/pricing";
+import { deliveryRates, untilFreeShipping, type PricingSettings } from "@/modules/checkout/pricing";
 import { useBag } from "./bag-context";
 
 /**
@@ -75,7 +75,7 @@ export function BagDrawer() {
                 <span className="font-display text-2xl tabular-nums">{formatINR(bag.subtotalMinor)}</span>
               </div>
               <p className="mt-1 text-xs text-espresso-soft">
-                {toFree ? `${formatINR(toFree)} more and shipping is free. ` : pricing.shippingFlatMinor === 0 ? "Shipping is free. " : ""}
+                {toFree ? `${formatINR(toFree)} more and shipping is free. ` : deliveryNote(pricing, bag.subtotalMinor)}
                 Inclusive of all taxes.
               </p>
               {bag.hasProblems ? (
@@ -160,4 +160,11 @@ function BagRow({ line }: { line: BagLine }) {
       </div>
     </li>
   );
+}
+
+/** Delivery, before we know the address: free, one price, or "by distance". */
+function deliveryNote(s: PricingSettings, subtotalMinor: number): string {
+  const rates = deliveryRates(s);
+  if (rates.every((r) => r.minor === 0) || (s.freeShippingThresholdMinor !== null && subtotalMinor >= s.freeShippingThresholdMinor)) return "Shipping is free. ";
+  return rates.length > 1 ? "Delivery, by how far you live, is added at checkout. " : "";
 }

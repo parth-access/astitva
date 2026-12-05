@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import type { FormState } from "@/app/admin/(panel)/pieces/actions";
 import { saveSettingsAction } from "@/app/admin/(panel)/settings/actions";
 import { Letter } from "@/components/brand/letter";
+import { INDIAN_STATES } from "@/lib/india";
 import { Field, FormError, saveBarClass, Section, Select, SubmitButton, TextArea } from "./ui";
 
 const empty: FormState = { errors: {} };
@@ -46,25 +47,61 @@ export function SettingsForm({ initial, pieces }: { initial: Record<string, stri
         </label>
       </Section>
 
-      <Section title="Delivery and payment" intro="What checkout charges. Amounts in rupees, tax included.">
+      <Section
+        title="Delivery"
+        intro="Delivery is charged by how far the buyer lives from where you send parcels. Same city means the same first three pincode digits (the post office's district). Amounts in rupees, tax included; 0 for free."
+      >
         <div className="grid gap-5 sm:grid-cols-2">
           <Field
-            label="Shipping"
+            label="You send parcels from (pincode)"
+            name="originPincode"
+            inputMode="numeric"
+            maxLength={6}
+            defaultValue={v("originPincode")}
+            error={e("originPincode")}
+            hint="Blank: everyone pays the Rest of India rate."
+          />
+          <Select label="In the state" name="originState" defaultValue={v("originState")} error={e("originState")}>
+            <option value="">Choose</option>
+            {INDIAN_STATES.map((st) => (
+              <option key={st}>{st}</option>
+            ))}
+          </Select>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-3">
+          <Field
+            label="Same city"
+            name="shippingLocalMinor"
+            inputMode="decimal"
+            defaultValue={v("shippingLocalMinor")}
+            error={e("shippingLocalMinor")}
+            hint="Blank: same as the state."
+          />
+          <Field
+            label="Same state"
+            name="shippingStateMinor"
+            inputMode="decimal"
+            defaultValue={v("shippingStateMinor")}
+            error={e("shippingStateMinor")}
+            hint="Blank: same as the rest of India."
+          />
+          <Field
+            label="Rest of India"
             name="shippingFlatMinor"
             inputMode="decimal"
             defaultValue={v("shippingFlatMinor")}
             error={e("shippingFlatMinor")}
-            hint="Per order. 0 for free shipping."
-          />
-          <Field
-            label="Free shipping from"
-            name="freeShippingThresholdMinor"
-            inputMode="decimal"
-            defaultValue={v("freeShippingThresholdMinor")}
-            error={e("freeShippingThresholdMinor")}
-            hint="Orders at or above this ship free. Blank: never."
+            hint="Per order."
           />
         </div>
+        <Field
+          label="Free delivery from"
+          name="freeShippingThresholdMinor"
+          inputMode="decimal"
+          defaultValue={v("freeShippingThresholdMinor")}
+          error={e("freeShippingThresholdMinor")}
+          hint="Orders at or above this ship free anywhere. Blank: never."
+        />
       </Section>
 
       <Section title="The lookbook" intro="The home page opens with these.">
@@ -153,7 +190,7 @@ export function SettingsForm({ initial, pieces }: { initial: Record<string, stri
           defaultValue={v("profileLinks")}
           placeholder="https://www.instagram.com/astitva"
           error={e("profileLinks")}
-          hint="Instagram, Pinterest and the like, one link per line. Search engines use them to know these accounts are Astitva."
+          hint="One link per line. Each shows in the footer as its own icon: Instagram, Pinterest, Facebook, YouTube, X, Threads, LinkedIn and WhatsApp have theirs; any other site gets a link icon. Search engines use them to know these accounts are Astitva."
         />
       </Section>
 

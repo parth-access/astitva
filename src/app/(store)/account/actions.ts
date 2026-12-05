@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db/client";
-import { AccountError, deleteAccount, deleteAddress, MAX_ADDRESSES, saveAddress, setDefaultAddress, updateDetails } from "@/modules/account/service";
+import { AccountError, cancelAlert, deleteAccount, setNewsOptIn, deleteAddress, MAX_ADDRESSES, saveAddress, setDefaultAddress, updateDetails } from "@/modules/account/service";
 import { parseAddressForm, parseDetailsForm, parseSignUpForm, type FieldErrors } from "@/modules/account/input";
 import { customerAuth, requireCustomer } from "@/modules/auth/customer";
 import { safeNext } from "@/modules/auth/customer-config";
@@ -110,4 +110,20 @@ export async function signUpAction(_prev: FormState, form: FormData): Promise<Fo
     throw e;
   }
   redirect(safeNext(form.get("next"), "/account/details?welcome=1"));
+}
+
+/** Settings: hear about new pieces and restocks, or not. Order emails go regardless. */
+export async function setNewsOptInAction(on: boolean): Promise<void> {
+  const { id } = await requireCustomer("/account/details");
+  await setNewsOptIn(db, id, on === true);
+  refresh();
+}
+
+/** Settings: stop a "tell me when it's back" alert. Only the account's own (verified) email's. */
+export async function cancelAlertAction(form: FormData): Promise<void> {
+  const customer = await requireCustomer("/account/details");
+  const id = String(form.get("id") ?? "");
+  if (!customer.emailVerified || !customer.email || !uuid.test(id)) return;
+  await cancelAlert(db, customer.email, id);
+  refresh();
 }

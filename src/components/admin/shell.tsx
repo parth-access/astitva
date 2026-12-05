@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SignOutButton } from "./auth-forms";
-import { ActivityIcon, FolderIcon, HangerIcon, HomeIcon, OrdersIcon, SettingsIcon, ShopIcon, TagIcon } from "./icons";
+import { ActivityIcon, FolderIcon, HangerIcon, HomeIcon, LetterIcon, OrdersIcon, SettingsIcon, ShopIcon, TagIcon } from "./icons";
 import { NavLink } from "./nav-link";
 
 type Item = { href: string; label: string; short: string; icon: ReactNode; exact?: boolean; ownersOnly?: boolean; badge?: boolean; /** Left off the phone tab bar, which fits six; reached from another page there. */ wideOnly?: boolean };
@@ -13,6 +13,7 @@ const ITEMS: Item[] = [
   { href: "/admin/categories", label: "Categories", short: "Categories", icon: <FolderIcon />, wideOnly: true },
   { href: "/admin/activity", label: "Activity", short: "Activity", icon: <ActivityIcon /> },
   { href: "/admin/discounts", label: "Discount codes", short: "Codes", icon: <TagIcon />, ownersOnly: true },
+  { href: "/admin/content", label: "Questions & policies", short: "Help pages", icon: <LetterIcon />, wideOnly: true },
   { href: "/admin/settings", label: "Lookbook & settings", short: "Settings", icon: <SettingsIcon /> },
 ];
 

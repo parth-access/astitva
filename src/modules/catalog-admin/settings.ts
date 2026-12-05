@@ -1,16 +1,16 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db/create";
-import { auditLogs, products, storeSettings } from "@/db/schema";
+import { auditLogs, products, storeSettings, users } from "@/db/schema";
 import { CONTENTS_PLACES } from "@/modules/catalog/contents";
-import { whatsappNumber } from "@/lib/india";
+import { INDIAN_STATES, PINCODE_PATTERN, whatsappNumber } from "@/lib/india";
 import { cleanProfileLink } from "@/lib/profiles";
 import { rupeesToPaise } from "@/lib/money";
 import { formValues, type FieldErrors } from "./input";
 
 /**
  * The store settings Krishna edits: the home page lookbook's words, whether
- * ordering is open, what delivery costs, and how
+ * ordering is open, what delivery costs (by how far the buyer lives), and how
  * customers reach her. Amounts are typed in rupees and stored as paise.
  */
 
@@ -49,7 +49,11 @@ const settingsSchema = z.object({
       // Links shared from an app carry tracking (?utm_source=…, ?igsh=…): keep the profile itself.
       .transform((links) => [...new Set(links.map(cleanProfileLink))]),
   ),
-  shippingFlatMinor: rupees("Shipping"),
+  shippingFlatMinor: rupees("Rest of India"),
+  shippingLocalMinor: z.preprocess(blank, rupees("Same city").nullable()),
+  shippingStateMinor: z.preprocess(blank, rupees("Same state").nullable()),
+  originPincode: z.preprocess(blank, z.string().regex(PINCODE_PATTERN, "A 6-digit pincode.").nullable()),
+  originState: z.preprocess(blank, z.enum(INDIAN_STATES, "Choose a state.").nullable()),
   freeShippingThresholdMinor: z.preprocess(blank, rupees("Free shipping from").nullable()),
   // Places on the home page's Contents page; a blank place is filled at random. The same piece twice counts once.
   contentsPicks: z.array(z.uuid()).transform((ids) => [...new Set(ids)].slice(0, CONTENTS_PLACES)),
@@ -87,6 +91,9 @@ export async function saveSettings(db: Db, input: SettingsInput, actorId: string
       metadata: {
         orderingOpen: input.orderingOpen,
         shippingFlatMinor: input.shippingFlatMinor,
+        shippingLocalMinor: input.shippingLocalMinor,
+        shippingStateMinor: input.shippingStateMinor,
+        originPincode: input.originPincode,
         freeShippingThresholdMinor: input.freeShippingThresholdMinor,
         contentsPicks: input.contentsPicks,
       },
@@ -106,4 +113,14 @@ export async function publishedPieces(db: Db) {
     .from(products)
     .where(eq(products.status, "active"))
     .orderBy(sql`${products.pieceNumber} asc nulls last`, asc(products.name));
+}
+
+/** Customers who asked, in their account settings, to hear about new pieces: verified emails only. */
+export async function newsSubscribers(db: Db): Promise<string[]> {
+  const rows = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(and(eq(users.newsOptIn, true), eq(users.emailVerified, true), sql`${users.email} is not null`))
+    .orderBy(asc(users.createdAt));
+  return rows.map((r) => r.email!);
 }
