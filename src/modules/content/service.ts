@@ -43,10 +43,15 @@ export function parseFaqForm(form: FormData): { ok: true; data: FaqInput } | { o
 /** Sections come as heading.0, body.0, heading.1…; a section left wholly blank is dropped. */
 export function parsePolicyForm(form: FormData): { ok: true; data: PolicyInput } | { ok: false; errors: FieldErrors } {
   const sections: { heading: string; body: string }[] = [];
+  // Each kept section's number in the form, so an error lands on the box it's about.
+  const formIndex: number[] = [];
   for (let i = 0; form.has(`heading.${i}`); i++) {
     const heading = String(form.get(`heading.${i}`) ?? "");
     const body = String(form.get(`body.${i}`) ?? "");
-    if (heading.trim() || body.trim()) sections.push({ heading, body });
+    if (heading.trim() || body.trim()) {
+      sections.push({ heading, body });
+      formIndex.push(i);
+    }
   }
   const parsed = policySchema.safeParse({ intro: form.get("intro"), sections, isFinal: form.get("isFinal") === "on" });
   if (parsed.success) return { ok: true, data: parsed.data };
@@ -54,7 +59,7 @@ export function parsePolicyForm(form: FormData): { ok: true; data: PolicyInput }
   const errors: FieldErrors = {};
   for (const i of parsed.error.issues) {
     const [first, n, field] = i.path;
-    const key = first === "sections" && field ? `${String(field)}.${String(n)}` : String(first ?? "form");
+    const key = first === "sections" && field ? `${String(field)}.${formIndex[Number(n)]}` : String(first ?? "form");
     errors[key] ??= i.message;
   }
   return { ok: false, errors };

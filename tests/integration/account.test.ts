@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { adminRoleAssignments, authSessions, customerAddresses, orderItems, orders, stockAlerts, users } from "../../src/db/schema";
+import { adminRoleAssignments, authSessions, customerAddresses, orderItems, orders, products, productVariants, stockAlerts, users } from "../../src/db/schema";
 import type { AddressInput } from "../../src/modules/account/input";
 import {
   AccountError,
@@ -10,6 +10,7 @@ import {
   lastOrderAddress,
   listAccountOrders,
   listAddresses,
+  listWaitingAlerts,
   MAX_ADDRESSES,
   saveAddress,
   setDefaultAddress,
@@ -184,5 +185,17 @@ describe.skipIf(!hasDb)("customer accounts", () => {
     const krishna = await customer("krishna@example.com");
     await db.insert(adminRoleAssignments).values({ userId: krishna.id, role: "owner" });
     await expect(deleteAccount(db, krishna.id)).rejects.toEqual(new AccountError("not_found"));
+  });
+  it("lists waiting alerts for pieces still on sale, names tidied", async () => {
+    const onSale = await createVariant(db, { onHand: 0 });
+    const hidden = await createVariant(db, { onHand: 0 });
+    await db.update(products).set({ pieceName: "THE CLOUD COMFORT" }).where(eq(products.id, onSale.productId));
+    await db.update(products).set({ status: "archived" }).where(eq(products.id, hidden.productId));
+    const gone = await createVariant(db, { onHand: 0 });
+    await db.update(productVariants).set({ isActive: false }).where(eq(productVariants.id, gone.id));
+    await db.insert(stockAlerts).values([onSale, hidden, gone].map((v) => ({ variantId: v.id, email: "Meera@Example.com" })));
+
+    const alerts = await listWaitingAlerts(db, "meera@example.com");
+    expect(alerts.map((a) => a.piece)).toEqual(["The Cloud Comfort"]);
   });
 });

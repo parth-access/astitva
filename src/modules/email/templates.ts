@@ -11,7 +11,7 @@ import type { DbOrTx } from "@/db/create";
 import { orderItems, orders, productImages, productVariants, products, refunds, shipments, storeSettings } from "@/db/schema";
 import { PACKED_BY_HAND, showPromise } from "@/content/brand";
 import type { Email } from "@/lib/email";
-import { formatLongDate, formatPieceNumber, whatsappLink } from "@/lib/format";
+import { displayName, formatLongDate, formatPieceNumber, whatsappLink } from "@/lib/format";
 import { formatMobile, whatsappNumber } from "@/lib/india";
 import { formatINR, paiseToRupeesText } from "@/lib/money";
 import { orderLinkKey, orderPath, receiptPath } from "@/modules/orders/links";
@@ -91,7 +91,8 @@ async function loadOrder(db: DbOrTx, orderId: string) {
     .leftJoin(products, eq(products.id, productVariants.productId))
     .where(eq(orderItems.orderId, orderId))
     .orderBy(asc(orderItems.id));
-  return { order, items };
+  // Names typed in capitals read as "The Cloud Comfort", as on the site.
+  return { order, items: items.map((l) => ({ ...l, pieceName: displayName(l.pieceName) })) };
 }
 
 type Order = typeof orders.$inferSelect;
@@ -285,7 +286,7 @@ export async function renderEmail(db: DbOrTx, template: TemplateName, payload: R
       .where(eq(productVariants.id, String(payload.variantId ?? "")));
     if (!v) return null;
     const what = [v.color, v.size].filter(Boolean).join(", ");
-    const title = v.pieceName ?? v.name;
+    const title = displayName(v.pieceName) ?? v.name;
     const url = `${appUrl}/pieces/${v.slug}${v.color ? `?colour=${encodeURIComponent(v.color)}` : ""}`;
     const price = formatINR(Number(v.price));
     const lead = `You asked us to tell you: ${title}${what ? ` (${what})` : ""} is back in stock, at ${price}. There are only a few, so it may not stay long.`;

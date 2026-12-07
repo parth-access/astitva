@@ -12,6 +12,7 @@
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { Db, DbOrTx } from "@/db/create";
 import { auditLogs, customerAddresses, orderItems, orders, products, productVariants, receipts, stockAlerts, users, type AddressSnapshot } from "@/db/schema";
+import { displayName } from "@/lib/format";
 import { isAdminUser } from "@/modules/auth/kinds";
 import { orderLinkKey, orderPath, receiptPath } from "@/modules/orders/links";
 import type { AddressInput, DetailsInput } from "./input";
@@ -295,8 +296,10 @@ export async function listWaitingAlerts(db: DbOrTx, email: string): Promise<Wait
     .from(stockAlerts)
     .innerJoin(productVariants, eq(productVariants.id, stockAlerts.variantId))
     .innerJoin(products, eq(products.id, productVariants.productId))
-    .where(and(isNull(stockAlerts.notifiedAt), sql`lower(${stockAlerts.email}) = ${email.toLowerCase()}`))
-    .orderBy(desc(stockAlerts.createdAt));
+    // Only pieces still offered: an alert for one taken off sale can never be sent.
+    .where(and(isNull(stockAlerts.notifiedAt), eq(products.status, "active"), eq(productVariants.isActive, true), sql`lower(${stockAlerts.email}) = ${email.toLowerCase()}`))
+    .orderBy(desc(stockAlerts.createdAt))
+    .then((rows) => rows.map((r) => ({ ...r, piece: displayName(r.piece) })));
 }
 
 /** Stop one waiting alert: only one of this email's own. */
