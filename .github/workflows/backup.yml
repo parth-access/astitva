@@ -59,7 +59,8 @@ jobs:
           NAME="astitva-$(date -u +%Y-%m-%d).dump.gpg"
           printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 --output "out/$NAME" out/astitva.dump
-          shred -u out/astitva.dump
+          # The dump was written by the container's root user: only root can wipe it.
+          sudo shred -u out/astitva.dump
           echo "NAME=$NAME" >> "$GITHUB_ENV"
 
       - name: Keep for 30 days
