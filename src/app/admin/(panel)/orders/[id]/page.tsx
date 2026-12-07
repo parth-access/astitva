@@ -16,7 +16,7 @@ import { OrderStatusBadge } from "@/components/admin/order-status";
 import { Card, cardClass, PageHeader } from "@/components/admin/ui";
 import { db } from "@/db/client";
 import { env } from "@/lib/env";
-import { whatsappLink } from "@/lib/format";
+import { landmarkLine, whatsappLink } from "@/lib/format";
 import { formatMobile } from "@/lib/india";
 import { formatINR } from "@/lib/money";
 import { listActivity } from "@/modules/activity/feed";
@@ -184,7 +184,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
                 {a.landmark ? (
                   <>
                     <br />
-                    Near {a.landmark}
+                    {landmarkLine(a.landmark)}
                   </>
                 ) : null}
                 <br />

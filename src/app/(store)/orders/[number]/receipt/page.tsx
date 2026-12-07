@@ -6,7 +6,7 @@ import { OrderSkeleton } from "@/components/lookbook/skeletons";
 import { PrintButton } from "@/components/storefront/print-button";
 import { db } from "@/db/client";
 import { env } from "@/lib/env";
-import { formatLongDate } from "@/lib/format";
+import { formatLongDate, landmarkLine } from "@/lib/format";
 import { formatMobile } from "@/lib/india";
 import { formatINR } from "@/lib/money";
 import { isOrderLinkKey, orderPath, receiptPath } from "@/modules/orders/links";
@@ -110,7 +110,7 @@ async function ReceiptView({ params, searchParams }: PageProps<"/orders/[number]
               {a.landmark ? (
                 <>
                   <br />
-                  Near {a.landmark}
+                  {landmarkLine(a.landmark)}
                 </>
               ) : null}
               <br />

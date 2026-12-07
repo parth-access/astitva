@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstSentence, formatPieceNumber, paragraphs, toRoman, whatsappLink } from "@/lib/format";
+import { firstSentence, formatPieceNumber, landmarkLine, paragraphs, toRoman, whatsappLink } from "@/lib/format";
 import { inkOn, normaliseTone } from "@/lib/tone";
 
 describe("brand formatting", () => {
@@ -46,5 +46,14 @@ describe("tones", () => {
     expect(inkOn("#3d2a22")).toBe("light"); // Kahwa
     expect(inkOn("#e9e1d0")).toBe("dark"); // Chandni
     expect(inkOn("#cdb592")).toBe("dark"); // Mitti
+  });
+});
+
+describe("landmark line", () => {
+  it("adds Near, unless the customer already wrote where", () => {
+    expect(landmarkLine("the clock tower")).toBe("Near the clock tower");
+    expect(landmarkLine("Near the clock tower")).toBe("Near the clock tower");
+    expect(landmarkLine("opp. Hanuman temple")).toBe("opp. Hanuman temple");
+    expect(landmarkLine("Nearby park")).toBe("Near Nearby park");
   });
 });

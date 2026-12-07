@@ -82,3 +82,8 @@ export function formatMonthYear(d: Date): string {
 export function whatsappLink(phone: string, message: string): string {
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
+
+/** "Near the clock tower" for a landmark, without doubling a "Near" or an "Opp." the customer typed. */
+export function landmarkLine(landmark: string): string {
+  return /^(near|opp|opposite|behind|beside|next to|in front|above|below|across)\b/i.test(landmark.trim()) ? landmark.trim() : `Near ${landmark.trim()}`;
+}

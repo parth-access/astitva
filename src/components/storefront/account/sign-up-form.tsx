@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, type ComponentProps } from "react";
+import { useActionState, useState, type ComponentProps } from "react";
 import { signUpAction, type FormState } from "@/app/(store)/account/actions";
 import { PASSWORD_MIN } from "@/modules/account/input";
 import { ACROSS } from "@/lib/transition-types";
@@ -13,6 +13,8 @@ const empty: FormState = { errors: {} };
 /** Name, mobile, email and a password. The server checks every field again. */
 export function SignUpForm({ next }: { next: string | null }) {
   const [state, action, pending] = useActionState(signUpAction, empty);
+  // Held here: a failed try (say, a missing mobile) would otherwise empty it with the form.
+  const [password, setPassword] = useState("");
   const e = state.errors;
   const v = (k: string) => state.values?.[k];
   const query = next ? `?next=${encodeURIComponent(next)}` : "";
@@ -49,7 +51,7 @@ export function SignUpForm({ next }: { next: string | null }) {
       <Field label="Email" name="email" type="email" inputMode="email" autoComplete="email" defaultValue={v("email")} error={e.email} />
       <label className="block">
         <span className="text-sm font-medium">Password</span>
-        <PasswordInput name="password" autoComplete="new-password" minLength={PASSWORD_MIN} aria-invalid={e.password ? true : undefined} />
+        <PasswordInput name="password" value={password} onChange={setPassword} autoComplete="new-password" minLength={PASSWORD_MIN} aria-invalid={e.password ? true : undefined} />
         {e.password ? (
           <span className="mt-1 block text-xs text-burgundy">{e.password}</span>
         ) : (

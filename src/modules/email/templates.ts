@@ -11,7 +11,7 @@ import type { DbOrTx } from "@/db/create";
 import { orderItems, orders, productImages, productVariants, products, refunds, shipments, storeSettings } from "@/db/schema";
 import { PACKED_BY_HAND, showPromise } from "@/content/brand";
 import type { Email } from "@/lib/email";
-import { displayName, formatLongDate, formatPieceNumber, whatsappLink } from "@/lib/format";
+import { displayName, formatLongDate, formatPieceNumber, landmarkLine, whatsappLink } from "@/lib/format";
 import { formatMobile, whatsappNumber } from "@/lib/india";
 import { formatINR, paiseToRupeesText } from "@/lib/money";
 import { orderLinkKey, orderPath, receiptPath } from "@/modules/orders/links";
@@ -167,7 +167,7 @@ function totalRows(order: Order): [string, string][] {
 }
 
 function addressLines(a: Order["addressSnapshot"]) {
-  return [a.recipientName, a.line1, a.line2, a.landmark ? `Near ${a.landmark}` : null, `${a.city}, ${a.state} ${a.pincode}`].filter(Boolean).join("\n");
+  return [a.recipientName, a.line1, a.line2, a.landmark ? landmarkLine(a.landmark) : null, `${a.city}, ${a.state} ${a.pincode}`].filter(Boolean).join("\n");
 }
 
 /** The steps of an order, and which one it's on (the first not yet done). */

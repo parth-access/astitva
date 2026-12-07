@@ -6,7 +6,7 @@ import { OrderSkeleton } from "@/components/lookbook/skeletons";
 import { db } from "@/db/client";
 import { gaItem, gaRupees } from "@/lib/analytics";
 import { env } from "@/lib/env";
-import { formatLongDate, whatsappLink } from "@/lib/format";
+import { formatLongDate, landmarkLine, whatsappLink } from "@/lib/format";
 import { formatINR } from "@/lib/money";
 import { getConcierge } from "@/modules/catalog/queries";
 import { isOrderLinkKey, receiptPath } from "@/modules/orders/links";
@@ -232,7 +232,7 @@ async function OrderView({ params, searchParams }: PageProps<"/orders/[number]">
             {a.landmark ? (
               <>
                 <br />
-                Near {a.landmark}
+                {landmarkLine(a.landmark)}
               </>
             ) : null}
             <br />

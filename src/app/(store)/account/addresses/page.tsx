@@ -9,6 +9,7 @@ import { formatMobile } from "@/lib/india";
 import { listAddresses, MAX_ADDRESSES } from "@/modules/account/service";
 import { requireCustomer } from "@/modules/auth/customer";
 import { deleteAddressAction, setDefaultAddressAction } from "../actions";
+import { landmarkLine } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Your addresses", robots: { index: false } };
 
@@ -35,7 +36,7 @@ async function Addresses() {
                 <br />
                 {a.landmark ? (
                   <>
-                    Near {a.landmark}
+                    {landmarkLine(a.landmark)}
                     <br />
                   </>
                 ) : null}

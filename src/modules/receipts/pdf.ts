@@ -10,7 +10,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { formatLongDate } from "@/lib/format";
+import { formatLongDate, landmarkLine } from "@/lib/format";
 import { formatMobile } from "@/lib/india";
 import { formatINR } from "@/lib/money";
 import { paidWithLabel, statusLine, type ReceiptView } from "./service";
@@ -138,7 +138,7 @@ export async function renderReceiptPdf(v: ReceiptView, appUrl: string): Promise<
   // Who and where.
   const a = o.address;
   const billed = [o.buyer.name, formatMobile(o.buyer.phone), o.buyer.email].filter((l): l is string => Boolean(l));
-  const sent = [a.recipientName, a.line1, a.line2, a.landmark ? `Near ${a.landmark}` : null, `${a.city}, ${a.state} ${a.pincode}`].filter((l): l is string => Boolean(l));
+  const sent = [a.recipientName, a.line1, a.line2, a.landmark ? landmarkLine(a.landmark) : null, `${a.city}, ${a.state} ${a.pincode}`].filter((l): l is string => Boolean(l));
   const half = (R - L) / 2;
   w.text("BILLED TO", L, y, { size: 7.5, color: SOFT });
   w.text("DELIVERED TO", L + half, y, { size: 7.5, color: SOFT });

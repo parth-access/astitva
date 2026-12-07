@@ -17,6 +17,7 @@ import { getStorefront } from "@/modules/catalog/queries";
 import { priceOrder } from "@/modules/checkout/pricing";
 import { getCheckoutSettings } from "@/modules/checkout/queries";
 import { razorpay } from "@/modules/payments/client";
+import { landmarkLine } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
@@ -105,7 +106,7 @@ async function accountFor(userId: string): Promise<CheckoutAccount | null> {
       id: a.id,
       recipientName: a.recipientName,
       phone: a.phone,
-      lines: [a.line1, a.line2, a.landmark ? `Near ${a.landmark}` : null].filter((l): l is string => Boolean(l)).join(", "),
+      lines: [a.line1, a.line2, a.landmark ? landmarkLine(a.landmark) : null].filter((l): l is string => Boolean(l)).join(", "),
       place: `${a.city}, ${a.state} ${a.pincode}`,
       pincode: a.pincode,
       state: a.state,
